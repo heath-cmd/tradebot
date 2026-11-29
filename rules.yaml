@@ -4,7 +4,7 @@ broker: alpaca_paper        # alpaca_paper now; schwab after go live
 time_zone: America/Chicago
 
 account:
-  starting_balance_dollars: 1000
+  starting_balance_dollars: 100000      # paper testing uses Alpaca's default $100,000; set to 1000 before real money
   max_percent_of_account_in_one_position: 50
   max_loss_per_trade_percent: 1          # never above 2
   max_open_positions: 2
