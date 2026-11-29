@@ -39,6 +39,10 @@ def check(order, broker, rules, state, now):
     equity = broker.equity()
     now_ct = now.tz_convert(rules["time_zone"])
     if state.get("halted"): reasons.append(f"bot is stopped for the day: {state['halt_reason']}")
+    planned = a["starting_balance_dollars"]
+    if equity > planned * 2:
+        reasons.append(f"broker account shows ${equity:,.0f} but the rules plan for ${planned:,.0f}; "
+                       f"reset the Alpaca paper balance to ${planned:,.0f} so sizes match real life")
     if not order.get("stop"): reasons.append("order has no stop")
     else:
         risk = order["qty"] * (order["entry"] - order["stop"])

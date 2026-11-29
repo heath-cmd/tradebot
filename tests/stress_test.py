@@ -82,5 +82,9 @@ test("Crash restart", st2["halted"], "after a restart, Shield reloads its saved 
 ok, why = shield.check(order(), FakeBroker(is_open=False), rules, fresh(), NOW)
 test("Market closed", not ok and "market is closed" in why, "blocked when the broker says the market is closed")
 
+# 11 paper account balance far above the plan (Alpaca paper starts at $100,000)
+ok, why = shield.check(order(), FakeBroker(equity=100000), rules, fresh(), NOW)
+test("Balance mismatch", not ok and any("reset the Alpaca paper balance" in w for w in why), "blocked when the broker shows $100,000 instead of the planned $1,000")
+
 print(f"\n{sum(p for _, p, _ in results)} of {len(results)} passed")
 sys.exit(0 if all(p for _, p, _ in results) else 1)
