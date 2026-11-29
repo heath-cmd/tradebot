@@ -206,12 +206,12 @@ def main(source="alpaca"):
     say("\n===== SQUEEZE BACKTEST RESULTS (safe to share, no keys) =====")
     say(json.dumps(res, indent=2, default=str))
 
-# ---------- v2: low-float runners (after studying CYAB, AKAN, GP, OMH, RETO) ----------
-# Watchlist: US-listed, today's float under 10 million shares, price $0.50 to $20. No days-to-cover or
-# short-interest requirement. In-play day: that day's volume at least 2x the stock's normal daily volume
-# (FINRA's average daily volume from the latest published report). Minute bars are only pulled for in-play days.
-# Same 1-minute trigger, exits and account rules as v1, plus: by the trigger bar, the day's volume so far must
-# already be at least 2x normal.
+# ---------- v2 (revised after studying 10 runners): low-float runners ----------
+# Watchlist: US-listed, today's float under 15 million shares, price $0.30 to $20. No days-to-cover or
+# short-interest requirement (none of the 10 studied had days to cover above about 1, and 8 of 10 had short
+# interest under 20%). In-play day: volume at least 10x the stock's normal daily volume (median of the prior
+# 20 trading days). Minute bars are only pulled for in-play days. Same 1-minute trigger, exits and account rules
+# as v1, plus: by the trigger bar, the day's volume so far must already be at least 10x normal.
 def daily_bars(symbols, start, end):
     from alpaca.data.historical import StockHistoricalDataClient
     from alpaca.data.requests import StockBarsRequest
@@ -235,25 +235,26 @@ def daily_bars(symbols, start, end):
 
 def main_v2():
     global PRICE, SLIP
-    PRICE, SLIP = (0.5, 20), 0.005  # 0.5% slippage each way: spreads on low-float stocks are wide
+    PRICE, SLIP = (0.30, 20), 0.005  # 0.5% slippage each way: spreads on low-float stocks are wide
     say(f"v2 low-float runners. Downloading FINRA reports for the last {MONTHS} months...")
     reps = reports(MONTHS); parsed = [(d, {r["sym"]: r for r in parse(t)}) for d, t in reps]
     say(f"  got {len(reps)} reports, {reps[0][0]} to {reps[-1][0]}")
     syms = sorted(set().union(*[set(p.keys()) for _, p in parsed]))
     fl = floats(syms)
-    small = [s for s in syms if fl.get(s) and fl[s] < 10e6]
-    say(f"  {len(small)} listed stocks with float under 10 million")
+    small = [s for s in syms if fl.get(s) and fl[s] < 15e6]
+    say(f"  {len(small)} listed stocks with float under 15 million")
     start = (pd.Timestamp(reps[0][0]) + pd.offsets.BDay(7)).tz_localize(ET); end = pd.Timestamp.now(tz=ET) - pd.Timedelta(minutes=20)
     db = daily_bars(small, start, end)
     pubs = [(pd.Timestamp(d) + pd.offsets.BDay(7), p) for d, p in parsed]
     days = []
     for s, d in db.items():
+        d = d.copy(); d["normal"] = d.Volume.shift(1).rolling(20, min_periods=10).median()  # normal = median of prior 20 days
         for t, r in d.iterrows():
             rep = [p for pub, p in pubs if pub.date() <= t.date()]
-            if not rep or s not in rep[-1]: continue
-            adv = rep[-1][s]["adv"]
-            if adv > 0 and r.Volume >= 2 * adv and 0.5 <= r.Open <= 20:
-                days.append((s, t.date(), adv, rep[-1][s]["short"] / fl[s]))
+            si = rep[-1][s]["short"] / fl[s] if rep and s in rep[-1] else float("nan")
+            adv = r.normal
+            if adv == adv and adv > 0 and r.Volume >= 10 * adv and r.High >= 0.30 and r.Low <= 20:
+                days.append((s, t.date(), adv, si))
     say(f"  {len(days)} in-play days to check minute by minute")
     cands = []
     for k, (s, day, adv, si) in enumerate(days):
@@ -263,11 +264,11 @@ def main_v2():
         rth = bars.between_time("09:30", "15:59")
         cum = rth.Volume.cumsum()
         for c in trades_for(s, bars):
-            if cum.loc[:c["t_signal"]].iloc[-1] >= 2 * adv:
+            if cum.loc[:c["t_signal"]].iloc[-1] >= 10 * adv:
                 c["short_pct_float"] = round(si * 100, 1); cands.append(c)
         time.sleep(0.35)
         if k % 50 == 49: say(f"  {k + 1}/{len(days)} days checked, {len(cands)} setups")
-    finish(cands, "v2 low-float runners: FINRA + Yahoo float (today's) + Alpaca 1-minute bars", "squeeze_v2")
+    finish(cands, "v2 low-float runners (revised): Yahoo float (today's) + Alpaca daily and 1-minute bars; FINRA short interest reported only", "squeeze_v2")
 
 def finish(cands, source, tag):
     tr, eq = simulate(cands); df = pd.DataFrame(tr)
