@@ -7,6 +7,7 @@ import shield, pilot
 from broker import FakeBroker
 
 rules = yaml.safe_load(open(os.path.join(here, "..", "rules.yaml")))
+rules["account"]["starting_balance_dollars"] = 1000  # tests use the $1,000 real-money plan
 NOW = pd.Timestamp("2026-12-01 16:00", tz="UTC")   # 10:00 AM Central, a Tuesday
 def order(sym="SOFI", entry=10.0, stop=9.5, qty=None, now=NOW):
     eq = 1000.0; qty = shield.size(entry, stop, eq, rules) if qty is None else qty
