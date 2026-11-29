@@ -1,0 +1,143 @@
+{
+  "source": "Yahoo Finance hourly bars via yfinance",
+  "first_bar": "2024-01-02 09:30:00-05:00",
+  "last_bar": "2026-11-27 11:30:00-05:00",
+  "pulled_at": "2026-11-29T16:06:27.795337+00:00",
+  "watchlist": [
+    "AAPL",
+    "AMZN",
+    "AMD",
+    "NVDA",
+    "MSFT",
+    "GOOGL",
+    "META",
+    "TSLA",
+    "NFLX",
+    "JPM",
+    "BAC",
+    "XOM",
+    "INTC",
+    "PFE",
+    "KO",
+    "DIS",
+    "UBER",
+    "PLTR",
+    "SOFI",
+    "F"
+  ],
+  "split_date": "2025-06-15 11:30:00-04:00",
+  "breakout": {
+    "full": {
+      "trades": 766,
+      "win_rate": 36.6,
+      "avg_win": 9.72,
+      "avg_loss": -5.83,
+      "avg_R": -0.111,
+      "total_pnl": -115.37,
+      "end_balance": 884.63,
+      "worst_losing_streak": 13,
+      "max_drawdown_pct": 34.9,
+      "days_halted": 21
+    },
+    "first_half": {
+      "trades": 371,
+      "win_rate": 37.5,
+      "avg_win": 10.84,
+      "avg_loss": -6.13,
+      "avg_R": -0.052,
+      "total_pnl": 84.99,
+      "end_balance": 1084.99,
+      "worst_losing_streak": 12,
+      "max_drawdown_pct": 21.6,
+      "days_halted": 9
+    },
+    "second_half": {
+      "trades": 395,
+      "win_rate": 35.7,
+      "avg_win": 7.93,
+      "avg_loss": -5.13,
+      "avg_R": -0.167,
+      "total_pnl": -184.66,
+      "end_balance": 815.34,
+      "worst_losing_streak": 13,
+      "max_drawdown_pct": 23.2,
+      "days_halted": 12
+    }
+  },
+  "pullback": {
+    "full": {
+      "trades": 802,
+      "win_rate": 26.2,
+      "avg_win": 10.88,
+      "avg_loss": -4.08,
+      "avg_R": -0.066,
+      "total_pnl": -122.56,
+      "end_balance": 877.44,
+      "worst_losing_streak": 15,
+      "max_drawdown_pct": 26.1,
+      "days_halted": 51
+    },
+    "first_half": {
+      "trades": 363,
+      "win_rate": 27.8,
+      "avg_win": 11.45,
+      "avg_loss": -4.04,
+      "avg_R": -0.016,
+      "total_pnl": 97.12,
+      "end_balance": 1097.12,
+      "worst_losing_streak": 15,
+      "max_drawdown_pct": 14.0,
+      "days_halted": 18
+    },
+    "second_half": {
+      "trades": 439,
+      "win_rate": 24.6,
+      "avg_win": 9.26,
+      "avg_loss": -3.69,
+      "avg_R": -0.109,
+      "total_pnl": -212.71,
+      "end_balance": 787.29,
+      "worst_losing_streak": 12,
+      "max_drawdown_pct": 26.1,
+      "days_halted": 34
+    }
+  },
+  "both": {
+    "full": {
+      "trades": 973,
+      "win_rate": 28.9,
+      "avg_win": 9.09,
+      "avg_loss": -4.04,
+      "avg_R": -0.095,
+      "total_pnl": -235.96,
+      "end_balance": 764.04,
+      "worst_losing_streak": 18,
+      "max_drawdown_pct": 35.4,
+      "days_halted": 74
+    },
+    "first_half": {
+      "trades": 456,
+      "win_rate": 28.9,
+      "avg_win": 10.89,
+      "avg_loss": -4.56,
+      "avg_R": -0.057,
+      "total_pnl": -40.2,
+      "end_balance": 959.8,
+      "worst_losing_streak": 18,
+      "max_drawdown_pct": 21.4,
+      "days_halted": 34
+    },
+    "second_half": {
+      "trades": 516,
+      "win_rate": 28.9,
+      "avg_win": 7.83,
+      "avg_loss": -3.75,
+      "avg_R": -0.127,
+      "total_pnl": -201.56,
+      "end_balance": 798.44,
+      "worst_losing_streak": 14,
+      "max_drawdown_pct": 23.5,
+      "days_halted": 40
+    }
+  }
+}

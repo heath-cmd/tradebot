@@ -1,0 +1,142 @@
+"""TradeBot main loop (paper). Runs forever on the cloud server; the server restarts it after any crash.
+Every minute: Shield checks stops and daily limits. At each hourly bar close (:30 past, plus 1 minute):
+Scout scans, Shield checks each setup, Pilot places approved paper orders, exits are managed.
+3:30 PM Central on trading days: the coordinator sends the daily message. Owner commands in Telegram:
+/status, /stop (stops all new trading), /resume."""
+import os, sys, json, time, threading, traceback, yaml, requests
+sys.path.insert(0, os.path.dirname(__file__))
+import pandas as pd
+import data, scout, shield, pilot, journal, telegram
+from broker import AlpacaPaper
+
+ROOT = os.path.join(os.path.dirname(__file__), "..")
+POS = os.path.join(os.environ.get("DATA_DIR", os.path.join(ROOT, "logs")), "positions.json")
+def rules(): return yaml.safe_load(open(os.path.join(ROOT, "rules.yaml")))
+def load_pos():
+    try: return json.load(open(POS))
+    except Exception: return {}
+def save_pos(p): json.dump(p, open(POS, "w"), indent=1)
+
+def hourly(b, R, now):
+    st = shield.load_state()
+    bars, src, pulled = data.hourly_bars(R["watchlist"])
+    alerts, stale = scout.scan(bars, R, now=now)
+    journal.log("scout_run", details=dict(scanned=len(bars), alerts=len(alerts), stale=len(stale)), price_source=src, price_time=str(pulled))
+    if len(stale) > len(bars) / 2: telegram.send(f"Scout: stale data on {len(stale)} stocks. No new trades this hour.")
+    tracked = load_pos()
+    # exits for open positions (Pilot carries out the exit rules; exits only ever reduce risk)
+    for s, p in list(tracked.items()):
+        if s not in b.positions(): continue  # closes are recorded by every_minute
+        d = bars.get(s)
+        if d is None or len(d) < 10: continue
+        last = d.iloc[-1]; qty = b.positions()[s]
+        if not p.get("half") and last.High >= p["target"] and qty >= 2:
+            for o in b.open_orders():
+                if o["symbol"] == s and o["type"] == "stop": b.cancel(o["id"])
+            half = int(qty // 2); b.sell(s, half, f"{s}-half-{d.index[-1]:%Y%m%d%H%M}")
+            b.place_stop(s, qty - half, p["stop"], f"{s}-stop2-{d.index[-1]:%Y%m%d%H%M}"); p["half"] = True
+            journal.log("took_half_profit", s, details=dict(shares=half, target=p["target"]), price_source=src, price_time=str(d.index[-1]))
+        elif last.Close < d.Close.iloc[-10:].mean():
+            for o in b.open_orders():
+                if o["symbol"] == s and o["type"] == "stop": b.cancel(o["id"])
+            b.sell(s, qty, f"{s}-exit-{d.index[-1]:%Y%m%d%H%M}")
+            journal.log("exit_trailing", s, details=dict(shares=qty, close=float(last.Close)), price_source=src, price_time=str(d.index[-1]))
+            telegram.send(f"Pilot (paper): sold {qty:g} {s}, closed below its 10-bar average.")
+    save_pos(tracked)
+    for a in alerts:
+        journal.log("scout_alert", a["symbol"], a["setup"], a, src, a["bar_time"])
+        try: price, ptime = data.latest_price(a["symbol"])
+        except Exception as e: journal.log("price_error", a["symbol"], details=str(e)); continue
+        qty = shield.size(price, a["stop"], b.equity(), R)
+        o = dict(symbol=a["symbol"], entry=price, stop=a["stop"], qty=qty, price_time=str(ptime),
+                 client_id=f"{a['symbol']}-{pd.Timestamp(a['bar_time']):%Y%m%d%H%M}")
+        ok, why = shield.check(o, b, R, st, pd.Timestamp.now(tz="UTC"))
+        journal.log("shield_" + ("approved" if ok else "blocked"), a["symbol"], a["setup"], dict(order=o, reasons=why), "Alpaca IEX", str(ptime))
+        if not ok:
+            telegram.send(f"Shield blocked {a['symbol']}: {'; '.join(why)}"); continue
+        r = pilot.place(o, ok, b, journal)
+        if r["status"] == "sent":
+            tracked[a["symbol"]] = dict(entry=price, stop=a["stop"], target=round(price + 2 * (price - a["stop"]), 2), half=False, client_id=o["client_id"])
+            save_pos(tracked); time.sleep(3); pilot.fix_partial_fill(o, b, journal)
+            telegram.send(f"Pilot (paper): bought {qty} {a['symbol']} near ${price:.2f}, stop ${a['stop']}. Why: {a['reason']}.")
+        else: telegram.send(f"Pilot: {a['symbol']} order not sent ({r.get('reason') or r.get('error')}). Checking with broker.")
+
+def every_minute(b, R, now):
+    st = shield.load_state(); eq = b.equity()
+    st = shield.new_day_check(st, eq, now.tz_convert(R["time_zone"]))
+    was = st["halted"]
+    tracked = load_pos(); held = b.positions()
+    for s, p in list(tracked.items()):
+        if s in held or any(o["symbol"] == s and o["side"] == "buy" for o in b.open_orders()): continue
+        px = b.last_sell_price(s); win = px is not None and px > p["entry"]
+        st["losses_in_row"] = 0 if win or p.get("half") else st["losses_in_row"] + 1
+        journal.log("position_closed", s, details=dict(p, exit_price=px, result="win" if win or p.get("half") else "loss"), price_source="broker fill")
+        telegram.send(f"Closed {s} at ${px if px else '?'} (entry ${p['entry']:.2f}).")
+        tracked.pop(s)
+    save_pos(tracked); st = shield.daily_limits(st, eq, R); shield.save_state(st)
+    if st["halted"] and not was:
+        for o in b.open_orders():
+            if o["side"] == "buy": b.cancel(o["id"])
+        journal.log("shield_stop_all", details=st); telegram.send(f"SHIELD STOPPED ALL TRADING for today: {st['halt_reason']}.")
+    for s, q, cov in shield.missing_stops(b):
+        p = load_pos().get(s)
+        telegram.send(f"Shield: {s} has no stop on {q - cov:g} shares. Restoring it now.")
+        if p: pilot.restore_stop(s, q - cov, p["stop"], b, journal)
+
+def daily_message(b, R):
+    log = pd.read_csv(journal.LOG) if os.path.exists(journal.LOG) else pd.DataFrame(columns=journal.FIELDS)
+    today = pd.Timestamp.now(tz=R["time_zone"]).strftime("%Y-%m-%d"); t = log[log.logged_at_central.str.startswith(today)]
+    st = shield.load_state(); eq = b.equity(); day_pl = eq - (st.get("day_start_equity") or eq)
+    pos = b.positions(); tracked = load_pos()
+    lines = [f"Daily report, {today} (PAPER)",
+             f"Scout alerts: {(t.event == 'scout_alert').sum()}. Shield approved {(t.event == 'shield_approved').sum()}, blocked {(t.event == 'shield_blocked').sum()}.",
+             f"Pilot orders: {(t.event == 'pilot_order').sum()}. Exits: {t.event.isin(['exit_trailing', 'took_half_profit']).sum()}.",
+             "Open trades: " + (", ".join(f"{s} {q:g} sh, stop ${tracked.get(s, {}).get('stop', '?')}" for s, q in pos.items()) or "none"),
+             f"Account: ${eq:,.2f}. Today: {'+' if day_pl >= 0 else '-'}${abs(day_pl):,.2f}.",
+             f"Shield: {'STOPPED, ' + st['halt_reason'] if st.get('halted') else 'no limits hit'}.",
+             "Decision needed: none today."]
+    blocked = t[t.event == "shield_blocked"]
+    if len(blocked): lines.insert(5, "Blocked: " + "; ".join(f"{r.symbol} ({json.loads(r.details)['reasons'][0]})" for r in blocked.itertuples()))
+    telegram.send("\n".join(lines))
+
+def listen(b):
+    tok, owner = os.environ.get("TELEGRAM_BOT_TOKEN"), str(os.environ.get("TELEGRAM_CHAT_ID"))
+    off = 0
+    while tok:
+        try:
+            r = requests.get(f"https://api.telegram.org/bot{tok}/getUpdates", params=dict(offset=off, timeout=50), timeout=60).json()
+            for u in r.get("result", []):
+                off = u["update_id"] + 1; m = u.get("message") or {}
+                if str(m.get("chat", {}).get("id")) != owner: continue  # only the owner
+                txt = (m.get("text") or "").strip().lower(); st = shield.load_state()
+                if txt == "/stop":
+                    st.update(halted=True, halt_reason="owner pressed stop"); shield.save_state(st)
+                    for o in b.open_orders():
+                        if o["side"] == "buy": b.cancel(o["id"])
+                    telegram.send("Stopped. No new trades until you send /resume. Stops on open trades stay in place.")
+                elif txt == "/resume":
+                    st.update(halted=False, halt_reason="", losses_in_row=0); shield.save_state(st); telegram.send("Resumed (paper).")
+                elif txt == "/status": daily_message(b, rules())
+                elif txt == "go live": telegram.send("Real money isn't connected yet. Your Schwab connection has to be added first, and every live trade will need your yes.")
+                else: telegram.send("Commands: /status, /stop, /resume.")
+        except Exception: time.sleep(10)
+
+def main():
+    b = AlpacaPaper(); telegram.send("TradeBot started (PAPER).")
+    threading.Thread(target=listen, args=(b,), daemon=True).start()
+    last_hour = last_daily = None
+    while True:
+        try:
+            R = rules(); now = pd.Timestamp.now(tz="UTC"); et = now.tz_convert("America/New_York"); ct = now.tz_convert(R["time_zone"])
+            if b.market_open():
+                every_minute(b, R, now)
+                key = et.strftime("%Y%m%d%H")
+                if et.minute >= 31 and key != last_hour and (et.hour, et.minute) >= (10, 31): hourly(b, R, now); last_hour = key
+            if ct.strftime("%H:%M") >= "15:30" and ct.weekday() < 5 and last_daily != ct.date():
+                daily_message(b, R); last_daily = ct.date()
+        except Exception:
+            journal.log("error", details=traceback.format_exc()[-1500:])
+        time.sleep(60)
+
+if __name__ == "__main__":
+    main()
