@@ -26,10 +26,19 @@ sudo -u "$APP_USER" "$APP_DIR/.venv/bin/pip" install -q -r "$APP_DIR/requirement
 if [ ! -f /etc/tradebot.env ]; then
   echo
   echo "== Your keys. Typing is hidden: paste each one and press Enter =="
-  read -r -s -p "Alpaca PAPER API Key ID: " K; echo
-  read -r -s -p "Alpaca PAPER Secret Key: " S; echo
-  read -r -s -p "Telegram bot token (the new one): " T; echo
-  read -r -p    "Your Telegram chat ID (a number from @userinfobot): " C
+  ask() {  # keeps asking until something is entered; strips stray spaces from pasting
+    local v=""
+    while [ -z "$v" ]; do
+      if [ "$2" = hidden ]; then read -r -s -p "$1" v; echo; else read -r -p "$1" v; fi
+      v="$(printf '%s' "$v" | tr -d '[:space:]')"
+    done
+    printf '%s' "$v"
+  }
+  K=$(ask "Alpaca PAPER API Key ID: " hidden)
+  S=$(ask "Alpaca PAPER Secret Key: " hidden)
+  T=$(ask "Telegram bot token (the new one): " hidden)
+  C=""
+  while ! [[ "$C" =~ ^-?[0-9]+$ ]]; do C=$(ask "Your Telegram chat ID (numbers only, from @userinfobot): " shown); done
   umask 077
   printf 'ALPACA_KEY_ID=%s\nALPACA_SECRET_KEY=%s\nTELEGRAM_BOT_TOKEN=%s\nTELEGRAM_CHAT_ID=%s\nDATA_DIR=%s\n' "$K" "$S" "$T" "$C" "$DATA_DIR" > /etc/tradebot.env
   chmod 600 /etc/tradebot.env; unset K S T C
