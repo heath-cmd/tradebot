@@ -55,7 +55,7 @@ def parse(txt):
     for r in rows:
         try:
             if r["marketClassCode"] not in LISTED: continue
-            keep.append(dict(sym=r["symbolCode"], short=float(r["currentShortPositionQuantity"] or 0),
+            keep.append(dict(sym=r["symbolCode"], mkt=r["marketClassCode"], short=float(r["currentShortPositionQuantity"] or 0),
                              adv=float(r["averageDailyVolumeQuantity"] or 0), dtc=float(r["daysToCoverQuantity"] or 0)))
         except (KeyError, ValueError): continue
     return keep
@@ -64,21 +64,23 @@ def parse(txt):
 FLOAT_CACHE = os.path.join(OUT, "float_cache.json")
 def floats(symbols):
     import yfinance as yf
-    try: cache = json.load(open(FLOAT_CACHE))
-    except Exception: cache = {}
+    cache = {}
+    for path in (os.path.join(os.path.dirname(os.path.abspath(__file__)), "float_cache.json"), FLOAT_CACHE):  # repo copy, then local
+        try: cache.update({k: v for k, v in json.load(open(path)).items() if v is not None})
+        except Exception: pass
     todo = [s for s in symbols if s not in cache]
     say(f"Looking up float for {len(todo)} stocks (cached {len(symbols) - len(todo)})...")
     for i, s in enumerate(todo):
-        try: cache[s] = yf.Ticker(s.replace(".", "-")).info.get("floatShares")
-        except Exception: cache[s] = None
+        try: cache[s] = yf.Ticker(s.replace(".", "-")).info.get("floatShares") or 0  # 0 = Yahoo has no float for it
+        except Exception: pass  # blocked or failed: not cached, so it is retried next run
         if i % 25 == 24: json.dump(cache, open(FLOAT_CACHE, "w")); say(f"  {i + 1}/{len(todo)}")
     json.dump(cache, open(FLOAT_CACHE, "w"))
-    miss = sum(1 for s in symbols if not cache.get(s))
+    miss = sum(1 for s in symbols if s not in cache)
     say(f"  float found for {len(symbols) - miss}/{len(symbols)} stocks" + ("  WARNING: many missing, Yahoo may be limiting requests" if miss > len(symbols) * 0.3 else ""))
     return cache
 
 # ---------- 3. 1-minute bars ----------
-def minute_bars(sym, start, end, source):
+def minute_bars(sym, start, end, source, raw=False):
     if source == "yahoo":
         import yfinance as yf
         d = yf.download(sym, start=start, end=end, interval="1m", progress=False, auto_adjust=False)
@@ -93,7 +95,7 @@ def minute_bars(sym, start, end, source):
     for feed in ("sip", "iex"):
         try:
             req = StockBarsRequest(symbol_or_symbols=sym, timeframe=TimeFrame.Minute, start=start, end=end,
-                                   feed=feed, adjustment=Adjustment.SPLIT)
+                                   feed=feed, adjustment=Adjustment.RAW if raw else Adjustment.SPLIT)
             df = c.get_stock_bars(req).df
             break
         except Exception as e:
@@ -140,6 +142,38 @@ def trades_for(sym, d):
                         parts=[(f, px) for f, px, _, _ in parts], how=parts[-1][3]))
         i = max(j, i + 1)
     return out
+
+# ---------- 4b. v3 gap and go ----------
+def gap_go_trades(sym, d):
+    """Opening range = 9:30-9:34. From 9:35 to 11:00 ET, the first 1-minute close above the range high and above VWAP
+    triggers. Entry next open, stop just below the range low, half at 2x risk, rest on a close below the 9-bar average,
+    out by 3:55 PM ET. One trade per stock per day."""
+    d = d.between_time("09:30", "15:59").copy()
+    if len(d) < 10: return []
+    orng = d.between_time("09:30", "09:34")
+    if len(orng) < 3: return []
+    oh, ol = orng.High.max(), orng.Low.min()
+    tp = (d.High + d.Low + d.Close) / 3; d["vwap"] = (tp * d.Volume).cumsum() / d.Volume.cumsum(); d["sma9"] = d.Close.rolling(9).mean()
+    rows = d.reset_index().to_dict("records"); tcol = d.index.name or "index"
+    for i, r in enumerate(rows[:-1]):
+        hm = r[tcol].strftime("%H:%M")
+        if hm < "09:35": continue
+        if hm > "11:00": return []
+        if r["Close"] > oh and r["Close"] > r["vwap"] and PRICE[0] <= r["Close"] <= PRICE[1]:
+            e = rows[i + 1]; entry = e["Open"] * (1 + SLIP); stop = ol - 0.01; rps = entry - stop
+            if rps <= 0: return []
+            target = entry + 2 * rps; half = False; parts = []; exit_next = False
+            for b in rows[i + 1:]:
+                bt = b[tcol]
+                if exit_next: parts.append((0.5 if half else 1.0, b["Open"] * (1 - SLIP))); break
+                if b["Low"] <= stop: parts.append((0.5 if half else 1.0, min(b["Open"], stop) * (1 - SLIP))); break
+                if not half and b["High"] >= target: parts.append((0.5, max(b["Open"], target) * (1 - SLIP))); half = True
+                if bt.strftime("%H:%M") >= "15:55": parts.append((0.5 if half else 1.0, b["Close"] * (1 - SLIP))); break
+                if b["sma9"] == b["sma9"] and b["Close"] < b["sma9"]: exit_next = True
+            else:
+                parts.append((0.5 if half else 1.0, rows[-1]["Close"] * (1 - SLIP))); bt = rows[-1][tcol]
+            return [dict(sym=sym, t_signal=r[tcol], t_in=e[tcol], t_out=bt, entry=entry, stop=stop, rps=rps, parts=parts, how="gap-go")]
+    return []
 
 # ---------- 5. account simulation (one squeeze trade at a time) ----------
 def simulate(cands):
@@ -239,7 +273,10 @@ def main_v2():
     say(f"v2 low-float runners. Downloading FINRA reports for the last {MONTHS} months...")
     reps = reports(MONTHS); parsed = [(d, {r["sym"]: r for r in parse(t)}) for d, t in reps]
     say(f"  got {len(reps)} reports, {reps[0][0]} to {reps[-1][0]}")
-    syms = sorted(set().union(*[set(p.keys()) for _, p in parsed]))
+    import re
+    stock_mkts = {"NNM", "NYSE", "SC", "AMEX", "TXSE", "NCM", "NGM", "NSC"}  # ARCA and BZX listings are mostly ETFs
+    syms = sorted(s for s in set().union(*[{k for k, v in p.items() if v["mkt"] in stock_mkts} for _, p in parsed])
+                  if re.fullmatch(r"[A-Z]{1,4}|[A-Z]{5}", s) and not (len(s) == 5 and s[-1] in "WURZ"))  # common stocks only, no warrants/units/rights
     fl = floats(syms)
     small = [s for s in syms if fl.get(s) and fl[s] < 15e6]
     say(f"  {len(small)} listed stocks with float under 15 million")
@@ -253,14 +290,18 @@ def main_v2():
             rep = [p for pub, p in pubs if pub.date() <= t.date()]
             si = rep[-1][s]["short"] / fl[s] if rep and s in rep[-1] else float("nan")
             adv = r.normal
-            if adv == adv and adv > 0 and r.Volume >= 10 * adv and r.High >= 0.30 and r.Low <= 20:
-                days.append((s, t.date(), adv, si))
+            prevc = d.Close.shift(1).get(t)
+            gap = (r.Open / prevc - 1) if prevc and prevc == prevc else 0
+            inplay = adv == adv and adv > 0 and r.Volume >= 10 * adv
+            if inplay and r.High >= 0.30 and r.Low <= 20:
+                days.append((s, t.date(), adv, si, gap >= 0.30 and 0.5 <= r.Open <= 20))
     say(f"  {len(days)} in-play days to check minute by minute")
-    cands = []
-    for k, (s, day, adv, si) in enumerate(days):
-        try: bars = minute_bars(s, pd.Timestamp(day).tz_localize(ET), (pd.Timestamp(day) + pd.Timedelta(days=1)).tz_localize(ET), "alpaca")
+    cands = []; gap_cands = []
+    for k, (s, day, adv, si, is_gap) in enumerate(days):
+        try: bars = minute_bars(s, pd.Timestamp(day).tz_localize(ET), (pd.Timestamp(day) + pd.Timedelta(days=1)).tz_localize(ET), "alpaca", raw=True)
         except Exception as e: continue
         if bars.empty: continue
+        if is_gap: gap_cands += gap_go_trades(s, bars)
         rth = bars.between_time("09:30", "15:59")
         cum = rth.Volume.cumsum()
         for c in trades_for(s, bars):
@@ -268,6 +309,8 @@ def main_v2():
                 c["short_pct_float"] = round(si * 100, 1); cands.append(c)
         time.sleep(0.35)
         if k % 50 == 49: say(f"  {k + 1}/{len(days)} days checked, {len(cands)} setups")
+    say(f"  {sum(1 for x in days if x[4])} gap-up days (30%+)")
+    finish(gap_cands, "v3 gap and go: Yahoo float (today's) + Alpaca daily and 1-minute bars (raw prices)", "gap_go")
     finish(cands, "v2 low-float runners (revised): Yahoo float (today's) + Alpaca daily and 1-minute bars; FINRA short interest reported only", "squeeze_v2")
 
 def finish(cands, source, tag):
