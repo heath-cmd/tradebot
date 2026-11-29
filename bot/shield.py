@@ -42,7 +42,7 @@ def check(order, broker, rules, state, now):
     planned = a["starting_balance_dollars"]
     if equity > planned * 2:
         reasons.append(f"broker account shows ${equity:,.0f} but the rules plan for ${planned:,.0f}; "
-                       f"reset the Alpaca paper balance to ${planned:,.0f} so sizes match real life")
+                       f"check the planned-balance setting before trading")
     if not order.get("stop"): reasons.append("order has no stop")
     else:
         risk = order["qty"] * (order["entry"] - order["stop"])

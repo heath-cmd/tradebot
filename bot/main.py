@@ -7,7 +7,7 @@ import os, sys, json, time, threading, traceback, yaml, requests
 sys.path.insert(0, os.path.dirname(__file__))
 import pandas as pd
 import data, scout, shield, pilot, journal, telegram
-from broker import AlpacaPaper
+from broker import AlpacaPaper, PlannedBalance
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 POS = os.path.join(os.environ.get("DATA_DIR", os.path.join(ROOT, "logs")), "positions.json")
@@ -122,7 +122,10 @@ def listen(b):
         except Exception: time.sleep(10)
 
 def main():
-    b = AlpacaPaper(); telegram.send("TradeBot started (PAPER).")
+    R = rules()
+    b = PlannedBalance(AlpacaPaper(), R["account"]["starting_balance_dollars"],
+                       os.path.join(os.environ.get("DATA_DIR", os.path.join(ROOT, "logs")), "balance_base.json"))
+    telegram.send(f"TradeBot started (PAPER). Treating the account as ${b.equity():,.2f}.")
     threading.Thread(target=listen, args=(b,), daemon=True).start()
     last_hour = last_daily = None
     while True:

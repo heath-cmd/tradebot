@@ -84,7 +84,15 @@ test("Market closed", not ok and "market is closed" in why, "blocked when the br
 
 # 11 paper account balance far above the plan (Alpaca paper starts at $100,000)
 ok, why = shield.check(order(), FakeBroker(equity=100000), rules, fresh(), NOW)
-test("Balance mismatch", not ok and any("reset the Alpaca paper balance" in w for w in why), "blocked when the broker shows $100,000 instead of the planned $1,000")
+test("Balance mismatch", not ok and any("planned-balance" in w for w in why), "blocked when the broker shows $100,000 instead of the planned $1,000")
+
+# 12 planned balance: a $100,000 paper account is treated as $1,000
+from broker import PlannedBalance
+pb = PlannedBalance(FakeBroker(equity=100000), 1000, os.path.join(tempfile.mkdtemp(), "base.json"))
+ok, why = shield.check(order(), pb, rules, fresh(), NOW); sz = shield.size(10.0, 9.5, pb.equity(), rules)
+pb.b.eq = 99990  # a $10 loss at the broker
+test("Planned balance", ok and sz == 20 and abs(pb.equity() - 990) < 0.01,
+     f"$100,000 paper account sized as $1,000 (20 shares, $10 risk); a $10 loss shows as ${pb.equity():,.2f}")
 
 print(f"\n{sum(p for _, p, _ in results)} of {len(results)} passed")
 sys.exit(0 if all(p for _, p, _ in results) else 1)

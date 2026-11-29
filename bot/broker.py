@@ -70,3 +70,17 @@ class FakeBroker:
     def place_stop(self, symbol, qty, stop, client_id):
         self.n += 1; cid = client_id if client_id not in self.orders else f"{client_id}-{self.n}"
         self.orders[cid] = dict(id=cid, client_id=cid, symbol=symbol, side="sell", type="stop", qty=qty, stop=stop, status="open")
+
+class PlannedBalance:
+    """Makes the broker look like an account of the planned size (rules: starting_balance_dollars).
+    Alpaca paper accounts start at $100,000; this records the broker balance the first time the bot runs,
+    then reports planned balance + profit/loss since then. Everything else passes straight through."""
+    def __init__(self, broker, planned, path):
+        import json
+        self.b, self.planned, self.path = broker, float(planned), path
+        try: self.base = json.load(open(path))["broker_equity_at_start"]
+        except Exception:
+            self.base = broker.equity(); os.makedirs(os.path.dirname(path), exist_ok=True)
+            json.dump(dict(broker_equity_at_start=self.base, planned=self.planned), open(path, "w"))
+    def equity(self): return self.planned + (self.b.equity() - self.base)
+    def __getattr__(self, name): return getattr(self.b, name)
