@@ -6,7 +6,7 @@ Scout scans, Shield checks each setup, Pilot places approved paper orders, exits
 import os, sys, json, time, threading, traceback, yaml, requests
 sys.path.insert(0, os.path.dirname(__file__))
 import pandas as pd
-import data, scout, shield, pilot, journal, telegram
+import data, scout, shield, pilot, journal, telegram, premarket
 from broker import AlpacaPaper, PlannedBalance
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
@@ -89,6 +89,13 @@ def every_minute(b, R, now):
         telegram.send(f"Shield: {s} has no stop on {q - cov:g} shares. Restoring it now.")
         if p: pilot.restore_stop(s, q - cov, p["stop"], b, journal)
 
+def premarket_alert(b, R, ct):
+    P = R.get("premarket_gap_alert") or {}
+    snap, src = premarket.snapshot(R["watchlist"])
+    rows = premarket.gaps(snap, P.get("min_gap_percent", 5))
+    journal.log("premarket_gaps", details=dict(checked=len(snap), gaps=rows), price_source=src, price_time=str(pd.Timestamp.now(tz="UTC")))
+    telegram.send(premarket.message(rows, P.get("min_gap_percent", 5), len(snap), ct.strftime("%-I:%M %p Central")))
+
 def daily_message(b, R):
     log = pd.read_csv(journal.LOG) if os.path.exists(journal.LOG) else pd.DataFrame(columns=journal.FIELDS)
     today = pd.Timestamp.now(tz=R["time_zone"]).strftime("%Y-%m-%d"); t = log[log.logged_at_central.str.startswith(today)]
@@ -133,7 +140,7 @@ def main():
                        os.path.join(os.environ.get("DATA_DIR", os.path.join(ROOT, "logs")), "balance_base.json"))
     telegram.send(f"TradeBot started (PAPER). Treating the account as ${b.equity():,.2f}.")
     threading.Thread(target=listen, args=(b,), daemon=True).start()
-    last_hour = last_daily = None
+    last_hour = last_daily = last_pre = None
     while True:
         try:
             R = rules(); now = pd.Timestamp.now(tz="UTC"); et = now.tz_convert("America/New_York"); ct = now.tz_convert(R["time_zone"])
@@ -141,6 +148,10 @@ def main():
                 every_minute(b, R, now)
                 key = et.strftime("%Y%m%d%H")
                 if et.minute >= 31 and key != last_hour and (et.hour, et.minute) >= (10, 31): hourly(b, R, now); last_hour = key
+            P = R.get("premarket_gap_alert") or {}
+            if P.get("enabled") and ct.weekday() < 5 and last_pre != ct.date() and P.get("send_at_central", "08:00") <= ct.strftime("%H:%M") < "08:30":
+                last_pre = ct.date()
+                if b.opens_today(): premarket_alert(b, R, ct)
             if ct.strftime("%H:%M") >= "15:30" and ct.weekday() < 5 and last_daily != ct.date():
                 daily_message(b, R); last_daily = ct.date()
         except Exception:

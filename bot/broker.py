@@ -11,6 +11,11 @@ class AlpacaPaper:
         self.c = TradingClient(os.environ["ALPACA_KEY_ID"], os.environ["ALPACA_SECRET_KEY"], paper=True)  # paper only
     def equity(self): return float(self.c.get_account().equity)
     def market_open(self): return bool(self.c.get_clock().is_open)
+    def opens_today(self):
+        """True on a trading day before the open (False on weekends and market holidays)."""
+        import pandas as pd
+        k = self.c.get_clock(); today = pd.Timestamp.now(tz="America/New_York").date()
+        return (not k.is_open) and pd.Timestamp(k.next_open).tz_convert("America/New_York").date() == today
     def positions(self): return {p.symbol: float(p.qty) for p in self.c.get_all_positions()}
     def open_orders(self):
         from alpaca.trading.requests import GetOrdersRequest
@@ -50,6 +55,7 @@ class FakeBroker:
         self.timeout_next = False; self.partial_next = None; self.n = 0
     def equity(self): return self.eq
     def market_open(self): return self.is_open
+    def opens_today(self): return not self.is_open
     def positions(self): return {s: q for s, q in self.pos.items() if q > 0}
     def open_orders(self): return [o for o in self.orders.values() if o["status"] == "open"]
     def find(self, cid):

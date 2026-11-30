@@ -35,6 +35,11 @@ setup_heavy_volume_breakout:
   take_half_profit_at_times_risk: 2
   exit_rest_when_close_below_average_of_last_bars: 10
 
+premarket_gap_alert:        # a Telegram list before the open. Alerts only, it never trades
+  enabled: true
+  send_at_central: "08:00"
+  min_gap_percent: 5
+
 costs_used_in_tests:
   commission_dollars: 0
   slippage_percent: 0.05
