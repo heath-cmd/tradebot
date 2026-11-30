@@ -17,6 +17,7 @@ class AlpacaPaper:
         k = self.c.get_clock(); today = pd.Timestamp.now(tz="America/New_York").date()
         return (not k.is_open) and pd.Timestamp(k.next_open).tz_convert("America/New_York").date() == today
     def positions(self): return {p.symbol: float(p.qty) for p in self.c.get_all_positions()}
+    def position_values(self): return {p.symbol: abs(float(p.market_value or 0)) for p in self.c.get_all_positions()}
     def open_orders(self):
         from alpaca.trading.requests import GetOrdersRequest
         return [dict(id=str(o.id), symbol=o.symbol, side=o.side.value, type=o.order_type.value, qty=float(o.qty),
@@ -57,6 +58,7 @@ class FakeBroker:
     def market_open(self): return self.is_open
     def opens_today(self): return not self.is_open
     def positions(self): return {s: q for s, q in self.pos.items() if q > 0}
+    def position_values(self): return {s: q * 10.0 for s, q in self.positions().items()}  # fake fills are at $10
     def open_orders(self): return [o for o in self.orders.values() if o["status"] == "open"]
     def find(self, cid):
         o = self.orders.get(cid); return None if o is None else dict(status=o["status"], filled_qty=o.get("filled_qty", 0), qty=o["qty"], filled_price=o.get("price"))

@@ -2,6 +2,7 @@
 import os, sys, tempfile, yaml
 here = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(here, "..", "bot"))
 os.environ["SHIELD_STATE"] = os.path.join(tempfile.mkdtemp(), "state.json")
+os.environ["DATA_DIR"] = tempfile.mkdtemp(); os.environ.pop("TELEGRAM_BOT_TOKEN", None)
 import pandas as pd
 import shield, pilot
 from broker import FakeBroker
@@ -94,6 +95,36 @@ ok, why = shield.check(order(), pb, rules, fresh(), NOW); sz = shield.size(10.0,
 pb.b.eq = 99990  # a $10 loss at the broker
 test("Planned balance", ok and sz == 20 and abs(pb.equity() - 990) < 0.01,
      f"$100,000 paper account sized as $1,000 (20 shares, $10 risk); a $10 loss shows as ${pb.equity():,.2f}")
+
+# 13 no borrowing: open positions plus the new one can't cost more than the account
+b = FakeBroker(); b.pos = {"AAA": 90}  # 90 shares at $10 = $900 invested
+ok, why = shield.check(order(), b, rules, fresh(), NOW)
+test("No borrowing", not ok and any("borrowed" in w for w in why), f"$900 invested + $200 new on a $1,000 account blocked: {why[0]}")
+
+# 14 daily strategy risk is 0.5%
+test("Daily strategy size", shield.size(10.0, 9.5, 1000, rules, risk_pct=0.5) == 10, "0.5% of $1,000 / $0.50 risk = 10 shares")
+
+# 15 random pick never takes more than the free slots
+import random, rs_daily
+sigs = [dict(symbol=f"S{i}") for i in range(9)]
+picks = [rs_daily.pick(sigs, 5, random.Random(k)) for k in range(50)]
+test("Random pick", all(len(p) == 5 and len({x['symbol'] for x in p}) == 5 for p in picks) and len({tuple(x['symbol'] for x in p) for p in picks}) > 1
+     and rs_daily.pick(sigs, 0) == [], "9 qualified, 5 free slots: always 5 different stocks, varied picks; 0 free slots: none")
+
+# 16 next-morning plan: sells first, then buys up to 5 slots, each through Shield
+import main, data as data_mod
+data_mod.latest_price = lambda s: (10.0, NOW - pd.Timedelta(seconds=20))
+R = dict(rules); R["account"] = dict(rules["account"], starting_balance_dollars=1000)
+shield.save_state(fresh()); b = FakeBroker(); b.pos = {"OLD": 10}; main.save_pos(dict(OLD=dict(strategy="rs", entry=9.0, stop=8.0, half=False, client_id="x")))
+rs_daily.save_plan(dict(day="2026-11-30", sells=["OLD"], buys=[dict(symbol=f"N{i}", atr=0.25, reason="test") for i in range(7)], done=False))
+_now = pd.Timestamp.now; pd.Timestamp.now = staticmethod(lambda tz=None: NOW if tz else NOW.tz_localize(None))
+try: main.rs_open(b, R)
+finally: pd.Timestamp.now = _now
+bought = [s for s in b.positions() if s.startswith("N")]
+stops = {o["symbol"]: o for o in b.open_orders() if o["type"] == "stop"}
+test("Daily strategy morning", "OLD" not in b.positions() and len(bought) == 5 and all(s in stops for s in bought)
+     and all(b.positions()[s] == 10 for s in bought) and rs_daily.load_plan()["done"],
+     f"sold OLD (below 20 EMA), bought {len(bought)} of 7 planned (5 slots), 10 shares each with a stop 2 ATR below; plan marked done")
 
 print(f"\n{sum(p for _, p, _ in results)} of {len(results)} passed")
 sys.exit(0 if all(p for _, p, _ in results) else 1)

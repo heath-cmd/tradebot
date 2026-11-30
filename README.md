@@ -1,7 +1,11 @@
 # TradeBot (paper trading)
 
-A team of small agents that trade the heavy-volume breakout rule on an Alpaca **paper** account.
-Version 1 has no real-money connection at all.
+A team of small agents that trade on an Alpaca **paper** account. Version 1 has no real-money connection at all.
+
+Strategies (each has its own trade slots; daily stops cover both):
+- Hourly heavy-volume breakout on the 59-stock watchlist: 1 slot, 1% risk. Scans at :31 past each hour.
+- Daily relative-strength breakout on all US stocks: 5 slots, 0.5% risk. Scans at 3:20 PM Central, buys and sells at the next open (`bot/rs_daily.py`).
+- Premarket gap alert at 8:00 AM Central: a Telegram list only, never trades (`bot/premarket.py`).
 
 - `rules.yaml`: every rule, in plain words. Edit it to change how the bot trades.
 - `bot/scout.py` finds setups. `bot/shield.py` checks risk. `bot/pilot.py` places paper orders.

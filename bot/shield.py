@@ -27,8 +27,8 @@ def daily_limits(state, equity, rules):
         state.update(halted=True, halt_reason=f"{state['losses_in_row']} losing trades in a row")
     return state
 
-def size(entry, stop, equity, rules):
-    a = rules["account"]; risk_pct = min(a["max_loss_per_trade_percent"], 2)
+def size(entry, stop, equity, rules, risk_pct=None):
+    a = rules["account"]; risk_pct = min(risk_pct or a["max_loss_per_trade_percent"], a["max_loss_per_trade_percent"], 2)
     rps = entry - stop
     if rps <= 0: return 0
     return math.floor(min(equity * risk_pct / 100 / rps, equity * a["max_percent_of_account_in_one_position"] / 100 / entry))
@@ -53,6 +53,10 @@ def check(order, broker, rules, state, now):
     if order["qty"] * order["entry"] > equity * a["max_percent_of_account_in_one_position"] / 100 + 0.01:
         reasons.append(f"position ${order['qty'] * order['entry']:.2f} is above {a['max_percent_of_account_in_one_position']}% of the account")
     pos = broker.positions(); orders = broker.open_orders()
+    if a.get("no_borrowing", True):
+        held = sum(broker.position_values().values()) if hasattr(broker, "position_values") else 0
+        if held + order["qty"] * order["entry"] > equity + 0.01:
+            reasons.append(f"would need borrowed money: ${held:,.0f} already invested + ${order['qty'] * order['entry']:,.0f} new is above the ${equity:,.0f} account")
     if len(pos) >= a["max_open_positions"]: reasons.append(f"already {len(pos)} positions open")
     if order["symbol"] in pos or any(o["symbol"] == order["symbol"] and o["side"] == "buy" for o in orders):
         reasons.append(f"duplicate: already holding or buying {order['symbol']}")

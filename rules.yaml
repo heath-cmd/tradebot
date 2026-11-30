@@ -7,7 +7,8 @@ account:
   starting_balance_dollars: 100000      # paper testing uses Alpaca's default $100,000; set to 1000 before real money
   max_percent_of_account_in_one_position: 50
   max_loss_per_trade_percent: 1          # never above 2
-  max_open_positions: 2
+  max_open_positions: 6                  # 1 hourly breakout + 5 daily relative-strength
+  no_borrowing: true                     # all open positions together can't cost more than the account
 
 daily_stops:
   stop_for_the_day_if_down_percent: 3
@@ -34,6 +35,24 @@ setup_heavy_volume_breakout:
   stop: just below the low of the breakout bar
   take_half_profit_at_times_risk: 2
   exit_rest_when_close_below_average_of_last_bars: 10
+  slots: 1
+
+setup_daily_rs_breakout:     # Joseph's rules, Nov 29. Scans after the close, buys at the next open
+  enabled: true
+  scan_at_central: "15:20"
+  price_between_dollars: [5, 50]
+  min_average_daily_volume: 1000000
+  average_volume_days: 50
+  strength_lookback_days: 90
+  top_percent_by_strength: 20
+  new_closing_high_of_last_days: 50
+  rs_rising_over_days: 10                  # stock / SPY higher than 10 trading days ago
+  volume_above_times_average: 1.5
+  stop_atr_multiple: 2                     # stop = entry - 2 x ATR(14)
+  exit_below_ema_days: 20                  # sell at the next open after a close below the 20-day EMA
+  risk_percent: 0.5
+  slots: 5
+  pick_when_too_many: random
 
 premarket_gap_alert:        # a Telegram list before the open. Alerts only, it never trades
   enabled: true

@@ -6,7 +6,7 @@ Scout scans, Shield checks each setup, Pilot places approved paper orders, exits
 import os, sys, json, time, threading, traceback, yaml, requests
 sys.path.insert(0, os.path.dirname(__file__))
 import pandas as pd
-import data, scout, shield, pilot, journal, telegram, premarket
+import data, scout, shield, pilot, journal, telegram, premarket, rs_daily
 from broker import AlpacaPaper, PlannedBalance
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
@@ -32,6 +32,7 @@ def hourly(b, R, now):
     tracked = load_pos()
     # exits for open positions (Pilot carries out the exit rules; exits only ever reduce risk)
     for s, p in list(tracked.items()):
+        if p.get("strategy") == "rs": continue  # daily strategy positions have their own exit (rs_open)
         if s not in b.positions(): continue  # closes are recorded by every_minute
         d = bars.get(s)
         if d is None or len(d) < 10: continue
@@ -49,8 +50,12 @@ def hourly(b, R, now):
             journal.log("exit_trailing", s, details=dict(shares=qty, close=float(last.Close)), price_source=src, price_time=str(d.index[-1]))
             telegram.send(f"Pilot (paper): sold {qty:g} {s}, closed below its 10-bar average.")
     save_pos(tracked)
+    slots = R["setup_heavy_volume_breakout"].get("slots", 1)
     for a in alerts:
         journal.log("scout_alert", a["symbol"], a["setup"], a, src, a["bar_time"])
+        held = [x for x, p in load_pos().items() if p.get("strategy", "hourly") == "hourly" and x in b.positions()]
+        if len(held) >= slots:
+            journal.log("slot_full", a["symbol"], a["setup"], dict(held=held, slots=slots)); continue
         try: price, ptime = data.latest_price(a["symbol"])
         except Exception as e: journal.log("price_error", a["symbol"], details=str(e)); continue
         qty = shield.size(price, a["stop"], b.equity(), R)
@@ -62,7 +67,7 @@ def hourly(b, R, now):
             telegram.send(f"Shield blocked {a['symbol']}: {'; '.join(why)}"); continue
         r = pilot.place(o, ok, b, journal)
         if r["status"] == "sent":
-            tracked[a["symbol"]] = dict(entry=price, stop=a["stop"], target=round(price + 2 * (price - a["stop"]), 2), half=False, client_id=o["client_id"])
+            tracked[a["symbol"]] = dict(strategy="hourly", entry=price, stop=a["stop"], target=round(price + 2 * (price - a["stop"]), 2), half=False, client_id=o["client_id"])
             save_pos(tracked); time.sleep(3); pilot.fix_partial_fill(o, b, journal)
             telegram.send(f"Pilot (paper): bought {qty} {a['symbol']} near ${price:.2f}, stop ${a['stop']}. Why: {a['reason']}.")
         else: telegram.send(f"Pilot: {a['symbol']} order not sent ({r.get('reason') or r.get('error')}). Checking with broker.")
@@ -88,6 +93,64 @@ def every_minute(b, R, now):
         p = load_pos().get(s)
         telegram.send(f"Shield: {s} has no stop on {q - cov:g} shares. Restoring it now.")
         if p: pilot.restore_stop(s, q - cov, p["stop"], b, journal)
+
+def rs_scan(b, R, ct):
+    """After the close: scan all stocks on daily bars, plan tomorrow's sells and buys, and tell the owner."""
+    r = R["setup_daily_rs_breakout"]; today = ct.tz_convert("America/New_York").date()
+    syms = rs_daily.universe()
+    frames, src, pulled = rs_daily.daily_bars(sorted(set(syms) | {"SPY"}))
+    spy = frames.pop("SPY", None)
+    if spy is None or spy.index[-1].date() != today:
+        journal.log("rs_scan_skipped", details="no trading today (no SPY bar for today)", price_source=src, price_time=str(pulled)); return
+    sigs, m = rs_daily.compute(frames, spy.Close, r)
+    tracked = load_pos(); held = b.positions()
+    mine = [s for s, p in tracked.items() if p.get("strategy") == "rs" and s in held]
+    sells = rs_daily.below_ema(m, mine)
+    sigs = [x for x in sigs if x["symbol"] not in held]
+    free = r["slots"] - (len(mine) - len(sells))
+    buys = rs_daily.pick(sigs, free)
+    plan = dict(day=str(today), sells=sells, buys=buys, done=False, signals=len(sigs), checked=int(m.has_bar.sum()), free_slots=free)
+    rs_daily.save_plan(plan)
+    journal.log("rs_scan", details=dict(plan, all_signals=[x["symbol"] for x in sigs]), price_source=src, price_time=str(pulled))
+    lines = [f"Daily strength scan (PAPER), {today}: {plan['checked']:,} stocks checked, {len(sigs)} qualified."]
+    if sells: lines.append("Selling at the next open (closed below the 20-day EMA): " + ", ".join(sells))
+    if buys:
+        lines.append(f"Buying at the next open ({len(buys)} of {max(free, 0)} free slots" + (", picked at random" if len(sigs) > len(buys) else "") + "):")
+        lines += [f"{x['symbol']}: {x['reason']}" for x in buys]
+    elif free <= 0: lines.append("No free slots, so no new buys.")
+    else: lines.append("No new buys.")
+    telegram.send("\n".join(lines))
+
+def rs_open(b, R):
+    """Next trading morning: carry out the plan. Sells first, then buys through Shield and Pilot."""
+    r = R["setup_daily_rs_breakout"]; plan = rs_daily.load_plan(); st = shield.load_state()
+    plan["done"] = True; rs_daily.save_plan(plan)  # once only, even if something below fails
+    tracked = load_pos(); held = b.positions()
+    for s in plan["sells"]:
+        if s not in held or tracked.get(s, {}).get("strategy") != "rs": continue
+        for o in b.open_orders():
+            if o["symbol"] == s and o["type"] == "stop": b.cancel(o["id"])
+        b.sell(s, held[s], f"{s}-rs-exit-{plan['day'].replace('-', '')}")
+        journal.log("exit_below_ema", s, "daily strength", dict(shares=held[s]), "broker", "")
+        telegram.send(f"Pilot (paper): sold {held[s]:g} {s}, closed below its 20-day EMA yesterday.")
+    mine = [s for s, p in load_pos().items() if p.get("strategy") == "rs" and s in held and s not in plan["sells"]]
+    for x in plan["buys"]:
+        s = x["symbol"]
+        if len(mine) >= r["slots"]: journal.log("slot_full", s, "daily strength", dict(held=mine)); break
+        try: price, ptime = data.latest_price(s)
+        except Exception as e: journal.log("price_error", s, details=str(e)); continue
+        stop = round(price - r["stop_atr_multiple"] * x["atr"], 2)
+        qty = shield.size(price, stop, b.equity(), R, risk_pct=r["risk_percent"])
+        o = dict(symbol=s, entry=price, stop=stop, qty=qty, price_time=str(ptime), client_id=f"{s}-rs-{plan['day'].replace('-', '')}")
+        ok, why = shield.check(o, b, R, st, pd.Timestamp.now(tz="UTC"))
+        journal.log("shield_" + ("approved" if ok else "blocked"), s, "daily strength", dict(order=o, reasons=why), "Alpaca IEX", str(ptime))
+        if not ok: telegram.send(f"Shield blocked {s}: {'; '.join(why)}"); continue
+        res = pilot.place(o, ok, b, journal)
+        if res["status"] == "sent":
+            t = load_pos(); t[s] = dict(strategy="rs", entry=price, stop=stop, half=False, client_id=o["client_id"]); save_pos(t); mine.append(s)
+            time.sleep(3); pilot.fix_partial_fill(o, b, journal)
+            telegram.send(f"Pilot (paper): bought {qty} {s} near ${price:.2f}, stop ${stop} (2 x ATR). Why: {x['reason']}.")
+        else: telegram.send(f"Pilot: {s} order not sent ({res.get('reason') or res.get('error')}). Checking with broker.")
 
 def premarket_alert(b, R, ct):
     P = R.get("premarket_gap_alert") or {}
@@ -140,7 +203,7 @@ def main():
                        os.path.join(os.environ.get("DATA_DIR", os.path.join(ROOT, "logs")), "balance_base.json"))
     telegram.send(f"TradeBot started (PAPER). Treating the account as ${b.equity():,.2f}.")
     threading.Thread(target=listen, args=(b,), daemon=True).start()
-    last_hour = last_daily = last_pre = None
+    last_hour = last_daily = last_pre = last_rs = None
     while True:
         try:
             R = rules(); now = pd.Timestamp.now(tz="UTC"); et = now.tz_convert("America/New_York"); ct = now.tz_convert(R["time_zone"])
@@ -148,10 +211,22 @@ def main():
                 every_minute(b, R, now)
                 key = et.strftime("%Y%m%d%H")
                 if et.minute >= 31 and key != last_hour and (et.hour, et.minute) >= (10, 31): hourly(b, R, now); last_hour = key
+                rs = R.get("setup_daily_rs_breakout") or {}; plan = rs_daily.load_plan()
+                if rs.get("enabled") and plan and not plan.get("done") and (et.hour, et.minute) >= (9, 31) \
+                        and plan["day"] < str(et.date()) and (et.date() - pd.Timestamp(plan["day"]).date()).days <= 4:
+                    rs_open(b, R)
             P = R.get("premarket_gap_alert") or {}
             if P.get("enabled") and ct.weekday() < 5 and last_pre != ct.date() and P.get("send_at_central", "08:00") <= ct.strftime("%H:%M") < "08:30":
                 last_pre = ct.date()
                 if b.opens_today(): premarket_alert(b, R, ct)
+            rs = R.get("setup_daily_rs_breakout") or {}
+            if rs.get("enabled") and ct.weekday() < 5 and last_rs != ct.date() and rs.get("scan_at_central", "15:20") <= ct.strftime("%H:%M") < "20:00":
+                last_rs = ct.date()
+                p = rs_daily.load_plan()
+                if not (p and p.get("day") == str(ct.date())):
+                    try: rs_scan(b, R, ct)
+                    except Exception as e:
+                        telegram.send(f"Daily strength scan failed, so no buys or sells are planned for tomorrow: {str(e)[:200]}"); raise
             if ct.strftime("%H:%M") >= "15:30" and ct.weekday() < 5 and last_daily != ct.date():
                 daily_message(b, R); last_daily = ct.date()
         except Exception:
