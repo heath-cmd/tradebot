@@ -30,7 +30,7 @@ setup_heavy_volume_breakout:
   volume_at_least_times_average: 3
   average_volume_over_last_bars: 20           # used only if the same-hour setting below is removed
   compare_volume_with_same_hour_on_last_days: 10   # opening hour vs earlier opening hours, and so on
-  only_when_spy_above_its_daily_average_days: 50   # no new breakouts unless SPY closed above its 50-day average yesterday
+  # only_when_spy_above_its_daily_average_days: 50   # OFF for now (Nov 29 choice). Remove the # to block new breakouts unless SPY closed above its 50-day average yesterday
   stop: just below the low of the breakout bar
   take_half_profit_at_times_risk: 2
   exit_rest_when_close_below_average_of_last_bars: 10
