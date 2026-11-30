@@ -1,0 +1,92 @@
+{
+  "source": "Yahoo Finance daily bars (adjusted) for 6428 listed US stocks + SPY",
+  "first_day": "2022-09-01",
+  "last_day": "2026-11-27",
+  "tested_from": "2023-03-20",
+  "full": {
+    "trades": 60,
+    "win_rate": 35.0,
+    "avg_win": 5.4,
+    "avg_loss": -3.81,
+    "avg_R": -0.12,
+    "total_pnl": -34.91,
+    "worst_losing_streak": 7,
+    "max_drawdown_pct": 5.3,
+    "best5_pnl": 60.42,
+    "avg_days_held": 21.1
+  },
+  "all_signals": {
+    "count": 7001,
+    "win_rate": 33.6,
+    "avg_R": 0.159,
+    "median_R": -0.6,
+    "avg_days": 21.9
+  },
+  "per_day_signals": 7.54,
+  "six_month_windows": [
+    {
+      "window": "2023-01 to 2023-06",
+      "account_pnl": -1.09,
+      "trades": 6,
+      "win_rate": 33.3,
+      "all_signals": 415,
+      "all_signals_avg_R": 0.26
+    },
+    {
+      "window": "2023-07 to 2023-12",
+      "account_pnl": -30.31,
+      "trades": 12,
+      "win_rate": 16.7,
+      "all_signals": 702,
+      "all_signals_avg_R": -0.17
+    },
+    {
+      "window": "2024-01 to 2024-06",
+      "account_pnl": 12.91,
+      "trades": 7,
+      "win_rate": 57.1,
+      "all_signals": 708,
+      "all_signals_avg_R": 0.21
+    },
+    {
+      "window": "2024-07 to 2024-12",
+      "account_pnl": 16.14,
+      "trades": 5,
+      "win_rate": 80.0,
+      "all_signals": 978,
+      "all_signals_avg_R": 0.21
+    },
+    {
+      "window": "2025-01 to 2025-06",
+      "account_pnl": -45.39,
+      "trades": 16,
+      "win_rate": 12.5,
+      "all_signals": 834,
+      "all_signals_avg_R": 0.19
+    },
+    {
+      "window": "2025-07 to 2025-12",
+      "account_pnl": 24.08,
+      "trades": 5,
+      "win_rate": 60.0,
+      "all_signals": 1259,
+      "all_signals_avg_R": 0.33
+    },
+    {
+      "window": "2026-01 to 2026-06",
+      "account_pnl": -27.89,
+      "trades": 9,
+      "win_rate": 22.2,
+      "all_signals": 1444,
+      "all_signals_avg_R": 0.2
+    },
+    {
+      "window": "2026-07 to 2026-12",
+      "account_pnl": 38.11,
+      "trades": 5,
+      "win_rate": 60.0,
+      "all_signals": 661,
+      "all_signals_avg_R": -0.12
+    }
+  ]
+}
