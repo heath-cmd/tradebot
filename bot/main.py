@@ -20,7 +20,13 @@ def save_pos(p): json.dump(p, open(POS, "w"), indent=1)
 def hourly(b, R, now):
     st = shield.load_state()
     bars, src, pulled = data.hourly_bars(R["watchlist"])
-    alerts, stale = scout.scan(bars, R, now=now)
+    up, mk = True, None
+    days = R["setup_heavy_volume_breakout"].get("only_when_spy_above_its_daily_average_days")
+    if days:
+        try: up, mk = data.spy_uptrend(days)
+        except Exception as e: up, mk = False, dict(error=str(e))  # no market reading means no new trades
+        journal.log("market_check", "SPY", details=dict(uptrend=up, **(mk or {})), price_source=(mk or {}).get("source", "none"), price_time=(mk or {}).get("close_date", ""))
+    alerts, stale = scout.scan(bars, R, now=now, market_up=up)
     journal.log("scout_run", details=dict(scanned=len(bars), alerts=len(alerts), stale=len(stale)), price_source=src, price_time=str(pulled))
     if len(stale) > len(bars) / 2: telegram.send(f"Scout: stale data on {len(stale)} stocks. No new trades this hour.")
     tracked = load_pos()
