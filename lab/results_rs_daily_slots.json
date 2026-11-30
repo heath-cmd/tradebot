@@ -1,0 +1,102 @@
+{
+ "1": {
+  "strongest_pick": {
+   "pnl": -35,
+   "trades": 60,
+   "max_dd": 5.3
+  },
+  "random_pick": {
+   "median_pnl": 21,
+   "p10": -43,
+   "p90": 93,
+   "profitable_pct": 66,
+   "median_trades": 56,
+   "median_max_dd": 4.3
+  },
+  "six_month_median_pnl": {
+   "2023-01": 9,
+   "2023-07": 0,
+   "2024-01": 3,
+   "2024-07": 6,
+   "2025-01": -7,
+   "2025-07": 15,
+   "2026-01": 4,
+   "2026-07": -4
+  }
+ },
+ "2": {
+  "strongest_pick": {
+   "pnl": 10,
+   "trades": 115,
+   "max_dd": 5.1
+  },
+  "random_pick": {
+   "median_pnl": 53,
+   "p10": -29,
+   "p90": 155,
+   "profitable_pct": 74,
+   "median_trades": 104,
+   "median_max_dd": 6.2
+  },
+  "six_month_median_pnl": {
+   "2023-01": 16,
+   "2023-07": -3,
+   "2024-01": 9,
+   "2024-07": 20,
+   "2025-01": -6,
+   "2025-07": 34,
+   "2026-01": 8,
+   "2026-07": -2
+  }
+ },
+ "3": {
+  "strongest_pick": {
+   "pnl": -59,
+   "trades": 183,
+   "max_dd": 12.3
+  },
+  "random_pick": {
+   "median_pnl": 80,
+   "p10": -22,
+   "p90": 212,
+   "profitable_pct": 80,
+   "median_trades": 152,
+   "median_max_dd": 8.6
+  },
+  "six_month_median_pnl": {
+   "2023-01": 23,
+   "2023-07": -8,
+   "2024-01": 8,
+   "2024-07": 26,
+   "2025-01": -7,
+   "2025-07": 58,
+   "2026-01": 17,
+   "2026-07": 0
+  }
+ },
+ "5": {
+  "strongest_pick": {
+   "pnl": -26,
+   "trades": 278,
+   "max_dd": 12.9
+  },
+  "random_pick": {
+   "median_pnl": 128,
+   "p10": 4,
+   "p90": 309,
+   "profitable_pct": 91,
+   "median_trades": 261,
+   "median_max_dd": 12.1
+  },
+  "six_month_median_pnl": {
+   "2023-01": 35,
+   "2023-07": -20,
+   "2024-01": 10,
+   "2024-07": 34,
+   "2025-01": -30,
+   "2025-07": 99,
+   "2026-01": 38,
+   "2026-07": -3
+  }
+ }
+}
