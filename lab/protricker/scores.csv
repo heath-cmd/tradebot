@@ -17,3 +17,10 @@ date,ticker,alert_et,long_above,entry_at_alert,close_4pm,pct,trigger_hit,hit_10p
 2026-12-02,BYAH,08:32,1.99,2.00,2.36,18.0,yes,yes (09:00)
 2026-12-02,AMOD,10:41,0.68,0.7081,0.113,-84.0,yes,yes (11:10)
 2026-12-02,RETO,09:30 (Mon alert repeat; bought at open),9.06,11.19,30.99,176.9,yes,yes (09:44)
+2026-12-03,FGL,09:30 (last-week alert repeat; bought at open),0.72,1.031,1.17,13.5,yes,yes (09:59)
+2026-12-03,QXL,07:59,3.35,3.451,4.17,20.8,yes,no
+2026-12-03,GIXI,09:15,5.31,5.74,4.10,-28.6,yes,yes (09:19)
+2026-12-03,CCTG,09:37,7.85,8.05,12.31,52.9,yes,yes (09:54)
+2026-12-03,INV,09:45,0.08,0.088,0.275,212.5,yes,no
+2026-12-03,AUID,10:01,0.25,0.2501,0.4237,69.4,yes,no
+2026-12-03,RETO,09:30 (Mon alert repeat; bought at open),9.06,29.745,10.37,-65.1,yes,yes (13:22)

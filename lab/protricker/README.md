@@ -13,4 +13,9 @@ Running tally:
   from Tuesday and Monday (scored from the 9:30 open, since they were
   already above their trigger). With a 10% stop only TWG and VGAS survive,
   and the day nets about +1% per pick.
-- Total (3 days, 18 picks): 11 win / 7 loss, avg about +31% per pick, median +16.5%
+- Dec 3: 5 win / 2 loss, avg +39%, median +21%. FGL and RETO were repeats
+  (scored from the 9:30 open). RETO opened at $29.75, ran to $84.79 by 11:04,
+  then collapsed to a $10.37 close (-65%). INV (+212%) carries the day; without
+  it the other six average +8%. With a 10% stop only QXL, INV and AUID survive,
+  and the day nets about +38% per pick (almost all INV).
+- Total (4 days, 25 picks): 16 win / 9 loss, avg about +33% per pick, median +18%
