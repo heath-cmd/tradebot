@@ -18,4 +18,8 @@ Running tally:
   then collapsed to a $10.37 close (-65%). INV (+212%) carries the day; without
   it the other six average +8%. With a 10% stop only QXL, INV and AUID survive,
   and the day nets about +38% per pick (almost all INV).
-- Total (4 days, 25 picks): 16 win / 9 loss, avg about +33% per pick, median +18%
+- Dec 4: 0 win / 6 loss, avg -23%, median -24%. Every pick hit a 10% stop.
+  Several spiked first and then faded: GOVX ran from $11.96 to $21.49 after the
+  alert, then closed $8.31; EVRL and EHGO each got about +22% before falling.
+- Total (5 days, 31 picks): 16 win / 15 loss, avg about +22% per pick, median +11%.
+  With a 10% stop (25 picks with stop data): avg about +7% per pick.
