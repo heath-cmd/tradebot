@@ -21,5 +21,11 @@ Running tally:
 - Dec 4: 0 win / 6 loss, avg -23%, median -24%. Every pick hit a 10% stop.
   Several spiked first and then faded: GOVX ran from $11.96 to $21.49 after the
   alert, then closed $8.31; EVRL and EHGO each got about +22% before falling.
-- Total (5 days, 31 picks): 16 win / 15 loss, avg about +22% per pick, median +11%.
-  With a 10% stop (25 picks with stop data): avg about +7% per pick.
+- Dec 7: 1 win / 3 loss, avg -31%, median -15%. SXTC (a repeat from last
+  week, bought at the 9:30 open at $4.74) collapsed from $2.74 to $0.62 in one
+  minute at 2:15 PM and closed $0.22 (-95%). WFF ran from $1.46 to $2.84 by
+  11:11, then closed $1.16. POAS peaked +27% before closing -9%. CHGA (late
+  2:47 PM alert) was the only winner, +2%. With a 10% stop three of the four
+  were stopped out, and the day nets about -7% per pick.
+- Total (6 days, 35 picks): 17 win / 18 loss, avg about +16% per pick, median -3%.
+  With a 10% stop (29 picks with stop data): avg about +5% per pick.

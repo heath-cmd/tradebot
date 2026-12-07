@@ -30,3 +30,7 @@ date,ticker,alert_et,long_above,entry_at_alert,close_4pm,pct,trigger_hit,hit_10p
 2026-12-04,SXTC,08:27,5.05,5.13,3.50,-31.8,yes,yes (08:41)
 2026-12-04,PLAG,10:11,0.70,0.7169,0.40,-44.2,yes,yes (10:29)
 2026-12-04,GOVX,10:35,11.52,11.96,8.31,-30.5,yes,yes (12:26)
+2026-12-07,POAS,07:38,2.25,2.33,2.11,-9.4,yes,yes (13:24)
+2026-12-07,SXTC,09:30 (last-week alert repeat; bought at open),5.05,4.74,0.22,-95.4,yes,yes (09:42)
+2026-12-07,WFF,09:21,1.29,1.4599,1.16,-20.5,yes,yes (14:07)
+2026-12-07,CHGA,14:47,1.12,1.1401,1.16,1.7,yes,no
