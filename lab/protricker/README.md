@@ -27,5 +27,12 @@ Running tally:
   11:11, then closed $1.16. POAS peaked +27% before closing -9%. CHGA (late
   2:47 PM alert) was the only winner, +2%. With a 10% stop three of the four
   were stopped out, and the day nets about -7% per pick.
-- Total (6 days, 35 picks): 17 win / 18 loss, avg about +16% per pick, median -3%.
-  With a 10% stop (29 picks with stop data): avg about +5% per pick.
+- Dec 8: 1 win / 5 loss, avg -4%, median -9%. STAK ran from $3.11 to $4.76
+  two minutes after the alert, then slid all day to a $1.43 close (-54%). MYND
+  hit $3.32 right after its alert and closed $2.18 (-21%). CRE peaked one minute
+  after the alert and closed -14%. AUID (repeat, bought at the 9:30 open at
+  $0.41, well above its $0.25 trigger) ran to $0.65 then closed -3%. FAMI was
+  the only winner, +73%. With a 10% stop three were stopped out, and the day
+  nets about +6% per pick (all FAMI).
+- Total (7 days, 41 picks): 18 win / 23 loss, avg about +13% per pick, median -4%.
+  With a 10% stop (35 picks with stop data): avg about +5% per pick, median -10%.
