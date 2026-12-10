@@ -34,5 +34,13 @@ Running tally:
   $0.41, well above its $0.25 trigger) ran to $0.65 then closed -3%. FAMI was
   the only winner, +73%. With a 10% stop three were stopped out, and the day
   nets about +6% per pick (all FAMI).
-- Total (7 days, 41 picks): 18 win / 23 loss, avg about +13% per pick, median -4%.
-  With a 10% stop (35 picks with stop data): avg about +5% per pick, median -10%.
+- Dec 9: 3 win / 2 loss, avg +91%, median +11%. FAMI (Tuesday repeat, bought
+  at the 9:30 open at $0.38) ran all day to a $2.25 close (+496%); without it the
+  other four average -11%. CODX jumped to $3.25 in the alert minute, peaked $3.63
+  two minutes later, then fell to a $1.36 close (-58%). MOBX (+11%) and DTSS
+  (+13%) won at the close but both dipped 10% first. With a 10% stop four of the
+  five were stopped out, and the day nets about +91% per pick (all FAMI).
+  Closes are Yahoo's official 4 PM closes (FAMI's 1-minute bars stop at 3:51).
+- Total (8 days, 46 picks): 21 win / 25 loss, avg about +22% per pick, median -4%.
+  Without Dec 9's FAMI the average is about +11%.
+  With a 10% stop (40 picks with stop data): avg about +16% per pick, median -10%.
