@@ -41,6 +41,13 @@ Running tally:
   (+13%) won at the close but both dipped 10% first. With a 10% stop four of the
   five were stopped out, and the day nets about +91% per pick (all FAMI).
   Closes are Yahoo's official 4 PM closes (FAMI's 1-minute bars stop at 3:51).
-- Total (8 days, 46 picks): 21 win / 25 loss, avg about +22% per pick, median -4%.
-  Without Dec 9's FAMI the average is about +11%.
-  With a 10% stop (40 picks with stop data): avg about +16% per pick, median -10%.
+- Dec 10: 5 win / 1 loss, avg +50%, median +28%. CNEY (7:17 premarket alert,
+  bought $0.68) climbed all day to $2.50 at 3:30 and closed $2.17 (+220%).
+  YSXT (11:03 alert, $2.53) ran to $4.60 by 1:35 and closed $3.34 (+32%).
+  TOPP (repeat from 9 trading days ago, bought at the 9:30 open at $0.66)
+  closed $0.92 (+39%). ICCM spiked to $1.86 four minutes after its 9:24 alert,
+  then sank to a $1.06 close (-34%). With a 10% stop four of the six were
+  stopped out (only CNEY and YSXT survive), and the day nets about +35% per pick.
+- Total (9 days, 52 picks): 26 win / 26 loss, avg about +25% per pick, median -1%.
+  A few huge winners (FAMI +496%, JEM +236%, CNEY +220%, INV +212%) carry the average.
+  With a 10% stop (46 picks with stop data): avg about +18% per pick, median -10%.

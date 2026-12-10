@@ -45,3 +45,9 @@ date,ticker,alert_et,long_above,entry_at_alert,close_4pm,pct,trigger_hit,hit_10p
 2026-12-09,FAMI,09:30 (Tuesday alert repeat; bought at open),0.21,0.3775,2.25,496.0,yes,no
 2026-12-09,FFAI,11:11,0.15,0.1596,0.1452,-9.0,yes,yes (12:41)
 2026-12-09,DTSS,13:17,0.99,1.005,1.14,13.4,yes,yes (13:28)
+2026-12-10,CNEY,07:17,0.59,0.6772,2.17,220.4,yes,no
+2026-12-10,PDC,08:02,0.67,0.6849,0.7901,15.4,yes,yes (09:32)
+2026-12-10,OLOX,08:34,0.18,0.1845,0.2304,24.9,yes,yes (09:03)
+2026-12-10,ICCM,09:24,1.56,1.6108,1.06,-34.2,yes,yes (09:53)
+2026-12-10,YSXT,11:03,2.44,2.5292,3.34,32.1,yes,no
+2026-12-10,TOPP,09:30 (Dec 1 alert repeat; bought at open),0.56,0.66,0.92,39.4,yes,yes (09:52)
