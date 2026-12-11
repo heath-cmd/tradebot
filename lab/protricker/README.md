@@ -48,6 +48,13 @@ Running tally:
   closed $0.92 (+39%). ICCM spiked to $1.86 four minutes after its 9:24 alert,
   then sank to a $1.06 close (-34%). With a 10% stop four of the six were
   stopped out (only CNEY and YSXT survive), and the day nets about +35% per pick.
-- Total (9 days, 52 picks): 26 win / 26 loss, avg about +25% per pick, median -1%.
+- Dec 11: 1 win / 3 loss, avg -25%, median -16%. TRNR (7:13 premarket alert,
+  bought $0.77) peaked $0.86 four minutes later, then slid to a $0.21 close (-73%).
+  YSXT (Thursday repeat, bought at the 9:30 open at $4.32) dipped 10% by 9:46, then
+  ran to $14.94 at 12:47 (+246%) and collapsed to a $2.96 close (-31%). GNLN peaked
+  $1.74 at 9:35 and closed $1.15 (-1%). OLOX (Thursday repeat, open $0.267) closed
+  $0.285 (+7%), the only winner. With a 10% stop three of the four were stopped out,
+  and the day nets about -6% per pick. Market: SPY +0.3%, IWM (small caps) -0.3%.
+- Total (10 days, 56 picks): 27 win / 29 loss, avg about +21% per pick, median -2%.
   A few huge winners (FAMI +496%, JEM +236%, CNEY +220%, INV +212%) carry the average.
-  With a 10% stop (46 picks with stop data): avg about +18% per pick, median -10%.
+  With a 10% stop (50 picks with stop data): avg about +17% per pick, median -10%.
