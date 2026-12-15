@@ -146,5 +146,21 @@ orders = {x["symbol"] for x in b.orders.values() if x["side"] == "buy"}
 test("Morning keeps going", err is None and "OLD2" not in b.positions() and len(orders) == 5,
      f"first sell failed and first buy unfilled, yet OLD2 was sold and {len(orders)} buy orders went in (5 slots)")
 
+# 21-22 daily strategy: stop moves up to the buy price once the stock is up 2R, and only once
+shield.save_state(fresh()); b = FakeBroker(); o = order(sym="UPX", qty=10); pilot.place(o, True, b)   # fills at $10, stop $9.50 (risk $0.50)
+main.save_pos(dict(UPX=dict(strategy="rs", entry=10.0, stop=9.5, risk=0.5, half=False, client_id=o["client_id"])))
+px = {"v": 10.9}; data_mod.latest_price = lambda s: (px["v"], NOW)
+main.rs_breakeven(b, R)
+st1 = [x["stop"] for x in b.open_orders() if x["type"] == "stop"]
+px["v"] = 11.0; main.rs_breakeven(b, R); main.rs_breakeven(b, R)
+st2 = [(x["stop"], x["qty"]) for x in b.open_orders() if x["type"] == "stop"]
+test("Stop stays below 2R", st1 == [9.5], f"up 1.8R ($10.90): stop stays at ${st1[0] if st1 else '?'}")
+test("Stop to buy price at 2R", st2 == [(10.0, 10)] and main.load_pos()["UPX"]["stop"] == 10.0 and main.load_pos()["UPX"]["breakeven"],
+     f"up 2R ($11.00): one stop left, at the $10.00 buy price on all 10 shares ({st2}); checked again, nothing doubled")
+R2 = dict(R); R2["setup_daily_rs_breakout"] = {k: v for k, v in R["setup_daily_rs_breakout"].items() if k != "move_stop_to_buy_price_after_times_risk"}
+b = FakeBroker(); o = order(sym="OFF", qty=10); pilot.place(o, True, b)
+main.save_pos(dict(OFF=dict(strategy="rs", entry=10.0, stop=9.5, half=False, client_id=o["client_id"]))); px["v"] = 12.0; main.rs_breakeven(b, R2)
+test("Break-even rule off", [x["stop"] for x in b.open_orders() if x["type"] == "stop"] == [9.5], "with the rules.yaml line removed, the stop is left alone")
+
 print(f"\n{sum(p for _, p, _ in results)} of {len(results)} passed")
 sys.exit(0 if all(p for _, p, _ in results) else 1)

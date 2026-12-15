@@ -3,7 +3,7 @@ Every minute: Shield checks stops and daily limits. At each hourly bar close (:3
 Scout scans, Shield checks each setup, Pilot places approved paper orders, exits are managed.
 3:30 PM Central on trading days: the coordinator sends the daily message. Owner commands in Telegram:
 /status, /stop (stops all new trading), /resume."""
-import os, sys, json, time, threading, traceback, yaml, requests
+import os, sys, json, math, time, threading, traceback, yaml, requests
 sys.path.insert(0, os.path.dirname(__file__))
 import pandas as pd
 import data, scout, shield, pilot, journal, telegram, premarket, rs_daily
@@ -94,6 +94,32 @@ def every_minute(b, R, now):
         telegram.send(f"Shield: {s} has no stop on {q - cov:g} shares. Restoring it now.")
         if p: pilot.restore_stop(s, q - cov, p["stop"], b, journal)
 
+def rs_breakeven(b, R):
+    """Daily strategy: once a stock is up 2 x its risk (2R), raise its stop to the buy price, so a big gain can't
+    turn into a loss. Checked every minute. The Lab (lab/exits, Dec 15) found this costs nothing; selling early did."""
+    k = (R.get("setup_daily_rs_breakout") or {}).get("move_stop_to_buy_price_after_times_risk")
+    if not k: return
+    tracked = load_pos(); held = b.positions()
+    for s, p in list(tracked.items()):
+        if p.get("strategy") != "rs" or p.get("breakeven") or s not in held: continue
+        try:
+            f = b.find(p.get("client_id")) or {}
+            entry = f.get("filled_price") or p["entry"]; risk = p.get("risk") or (p["entry"] - p["stop"])
+            if risk <= 0: continue
+            price, ptime = data.latest_price(s)
+            if price < entry + k * risk: continue
+            new = math.ceil(entry * 100 - 1e-6) / 100  # the buy price, rounded up to the cent
+            if new <= p["stop"]: p["breakeven"] = True; save_pos(tracked); continue
+            p.update(stop=new, risk=risk, breakeven=True); save_pos(tracked)  # saved first: if anything below fails, Shield restores the stop at the new price
+            for o in b.open_orders():
+                if o["symbol"] == s and o["type"] == "stop": b.cancel(o["id"])
+            pilot.wait_stop_gone(b, s)
+            b.place_stop(s, held[s], new, f"{s}-rs-be-{pd.Timestamp.now(tz='UTC'):%Y%m%d%H%M}")
+            journal.log("stop_to_buy_price", s, "daily strength", dict(shares=held[s], buy_price=entry, price=price, new_stop=new), "Alpaca IEX", str(ptime))
+            telegram.send(f"Pilot (paper): {s} is up {(price - entry) / risk:.1f}R (${price:.2f} vs buy ${entry:.2f}). Stop raised to the buy price ${new:.2f}.")
+        except Exception as e:  # never stop the loop; Shield puts back any missing stop within a minute
+            journal.log("pilot_error", s, "daily strength", dict(action="stop to buy price", error=str(e)[:300]))
+
 def rs_scan(b, R, ct):
     """After the close: scan all stocks on daily bars, plan tomorrow's sells and buys, and tell the owner."""
     r = R["setup_daily_rs_breakout"]; today = ct.tz_convert("America/New_York").date()
@@ -152,7 +178,7 @@ def rs_open(b, R):
         if not ok: telegram.send(f"Shield blocked {s}: {'; '.join(why)}"); continue
         res = pilot.place(o, ok, b, journal)
         if res["status"] == "sent":
-            t = load_pos(); t[s] = dict(strategy="rs", entry=price, stop=stop, half=False, client_id=o["client_id"]); save_pos(t); mine.append(s)
+            t = load_pos(); t[s] = dict(strategy="rs", entry=price, stop=stop, risk=round(price - stop, 4), half=False, client_id=o["client_id"]); save_pos(t); mine.append(s)
             try: pilot.fix_partial_fill(o, b, journal)
             except Exception as e: journal.log("pilot_error", s, "daily strength", dict(action="partial fill check", error=str(e)[:300]))
             telegram.send(f"Pilot (paper): bought {qty} {s} near ${price:.2f}, stop ${stop} (2 x ATR). Why: {x['reason']}.")
@@ -215,6 +241,7 @@ def main():
             R = rules(); now = pd.Timestamp.now(tz="UTC"); et = now.tz_convert("America/New_York"); ct = now.tz_convert(R["time_zone"])
             if b.market_open():
                 every_minute(b, R, now)
+                if (R.get("setup_daily_rs_breakout") or {}).get("enabled"): rs_breakeven(b, R)
                 key = et.strftime("%Y%m%d%H")
                 if et.minute >= 31 and key != last_hour and (et.hour, et.minute) >= (10, 31): hourly(b, R, now); last_hour = key
                 rs = R.get("setup_daily_rs_breakout") or {}; plan = rs_daily.load_plan()
