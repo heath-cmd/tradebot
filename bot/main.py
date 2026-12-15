@@ -68,7 +68,7 @@ def hourly(b, R, now):
         r = pilot.place(o, ok, b, journal)
         if r["status"] == "sent":
             tracked[a["symbol"]] = dict(strategy="hourly", entry=price, stop=a["stop"], target=round(price + 2 * (price - a["stop"]), 2), half=False, client_id=o["client_id"])
-            save_pos(tracked); time.sleep(3); pilot.fix_partial_fill(o, b, journal)
+            save_pos(tracked); pilot.fix_partial_fill(o, b, journal)
             telegram.send(f"Pilot (paper): bought {qty} {a['symbol']} near ${price:.2f}, stop ${a['stop']}. Why: {a['reason']}.")
         else: telegram.send(f"Pilot: {a['symbol']} order not sent ({r.get('reason') or r.get('error')}). Checking with broker.")
 
@@ -128,9 +128,14 @@ def rs_open(b, R):
     tracked = load_pos(); held = b.positions()
     for s in plan["sells"]:
         if s not in held or tracked.get(s, {}).get("strategy") != "rs": continue
-        for o in b.open_orders():
-            if o["symbol"] == s and o["type"] == "stop": b.cancel(o["id"])
-        b.sell(s, held[s], f"{s}-rs-exit-{plan['day'].replace('-', '')}")
+        try:
+            for o in b.open_orders():
+                if o["symbol"] == s and o["type"] == "stop": b.cancel(o["id"])
+            pilot.wait_stop_gone(b, s)
+            b.sell(s, held[s], f"{s}-rs-exit-{plan['day'].replace('-', '')}")
+        except Exception as e:  # one failed sell must not stop the rest; Shield restores the stop within a minute
+            journal.log("pilot_error", s, "daily strength", dict(action="sell", error=str(e)[:300]))
+            telegram.send(f"Pilot: could not sell {s} ({str(e)[:120]}). Its stop will be put back; please check."); continue
         journal.log("exit_below_ema", s, "daily strength", dict(shares=held[s]), "broker", "")
         telegram.send(f"Pilot (paper): sold {held[s]:g} {s}, closed below its 20-day EMA yesterday.")
     mine = [s for s, p in load_pos().items() if p.get("strategy") == "rs" and s in held and s not in plan["sells"]]
@@ -148,7 +153,8 @@ def rs_open(b, R):
         res = pilot.place(o, ok, b, journal)
         if res["status"] == "sent":
             t = load_pos(); t[s] = dict(strategy="rs", entry=price, stop=stop, half=False, client_id=o["client_id"]); save_pos(t); mine.append(s)
-            time.sleep(3); pilot.fix_partial_fill(o, b, journal)
+            try: pilot.fix_partial_fill(o, b, journal)
+            except Exception as e: journal.log("pilot_error", s, "daily strength", dict(action="partial fill check", error=str(e)[:300]))
             telegram.send(f"Pilot (paper): bought {qty} {s} near ${price:.2f}, stop ${stop} (2 x ATR). Why: {x['reason']}.")
         else: telegram.send(f"Pilot: {s} order not sent ({res.get('reason') or res.get('error')}). Checking with broker.")
 

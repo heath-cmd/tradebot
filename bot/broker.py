@@ -30,9 +30,11 @@ class AlpacaPaper:
                         filled_price=float(o.filled_avg_price) if o.filled_avg_price else None)
         except Exception: return None
     def buy_with_stop(self, symbol, qty, stop, client_id):
+        # GTC so the attached stop stays in place overnight (a DAY stop expired every evening).
+        # Shield only allows entries during market hours, so the market entry fills right away.
         from alpaca.trading.requests import MarketOrderRequest, StopLossRequest
         from alpaca.trading.enums import OrderSide, TimeInForce, OrderClass
-        self.c.submit_order(MarketOrderRequest(symbol=symbol, qty=qty, side=OrderSide.BUY, time_in_force=TimeInForce.DAY,
+        self.c.submit_order(MarketOrderRequest(symbol=symbol, qty=qty, side=OrderSide.BUY, time_in_force=TimeInForce.GTC,
                             order_class=OrderClass.OTO, stop_loss=StopLossRequest(stop_price=stop), client_order_id=client_id))
     def cancel(self, order_id): self.c.cancel_order_by_id(order_id)
     def last_sell_price(self, symbol):
@@ -54,6 +56,7 @@ class FakeBroker:
     def __init__(self, equity=1000.0, is_open=True):
         self.eq, self.is_open, self.orders, self.pos = equity, is_open, {}, {}
         self.timeout_next = False; self.partial_next = None; self.n = 0
+        self.unfilled_next = False; self.fail_sell_next = False
     def equity(self): return self.eq
     def market_open(self): return self.is_open
     def opens_today(self): return not self.is_open
@@ -64,18 +67,21 @@ class FakeBroker:
         o = self.orders.get(cid); return None if o is None else dict(status=o["status"], filled_qty=o.get("filled_qty", 0), qty=o["qty"], filled_price=o.get("price"))
     def buy_with_stop(self, symbol, qty, stop, client_id):
         if client_id in self.orders: raise ValueError("duplicate client_order_id")  # brokers refuse duplicates
-        filled = self.partial_next or qty; self.partial_next = None
+        filled = 0 if self.unfilled_next else (self.partial_next or qty); self.partial_next = None; self.unfilled_next = False
         self.orders[client_id] = dict(id=client_id, client_id=client_id, symbol=symbol, side="buy", type="market", qty=qty,
-                                      status="filled" if filled == qty else "partially_filled", filled_qty=filled, price=10.0)
+                                      status="filled" if filled == qty else ("new" if filled == 0 else "partially_filled"), filled_qty=filled, price=10.0)
+        if not filled: return  # entry still waiting at the broker (paper fills at the open can take minutes)
         self.pos[symbol] = self.pos.get(symbol, 0) + filled
         self.place_stop(symbol, qty, stop, client_id + "-stop")
         if self.timeout_next: self.timeout_next = False; raise TimeoutErr("broker did not answer")
     def cancel(self, oid): self.orders[oid]["status"] = "canceled"
     def last_sell_price(self, symbol): return None
     def sell(self, symbol, qty, client_id):
+        if self.fail_sell_next: self.fail_sell_next = False; raise ValueError("insufficient qty available for order")
         self.orders[client_id] = dict(id=client_id, client_id=client_id, symbol=symbol, side="sell", type="market", qty=qty, status="filled")
         self.pos[symbol] -= qty
     def place_stop(self, symbol, qty, stop, client_id):
+        if qty <= 0: raise ValueError("qty must be > 0")  # what Alpaca answers
         self.n += 1; cid = client_id if client_id not in self.orders else f"{client_id}-{self.n}"
         self.orders[cid] = dict(id=cid, client_id=cid, symbol=symbol, side="sell", type="stop", qty=qty, stop=stop, status="open")
 

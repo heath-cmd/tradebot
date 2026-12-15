@@ -9,7 +9,7 @@ from alpaca.trading.enums import QueryOrderStatus
 c = TradingClient(os.environ["ALPACA_KEY_ID"], os.environ["ALPACA_SECRET_KEY"], paper=True)
 print("OPEN ORDERS sym side type qty stop status cid")
 for o in c.get_orders(GetOrdersRequest(status=QueryOrderStatus.OPEN, nested=False, limit=200)):
-    print(o.symbol, o.side.value, o.order_type.value, o.qty, o.stop_price, o.status.value, (o.client_order_id or "")[:28])
+    print(o.symbol, o.side.value, o.type.value, o.qty, o.stop_price, o.status.value, (o.client_order_id or "")[:28])
 print("POSITIONS", {p.symbol: (p.qty, p.qty_available) for p in c.get_all_positions()})
 
 data = os.environ.get("DATA_DIR", "/var/lib/tradebot")
