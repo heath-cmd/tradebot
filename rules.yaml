@@ -50,6 +50,7 @@ setup_daily_rs_breakout:     # Joseph's rules, Nov 29. Scans after the close, bu
   volume_above_times_average: 1.5
   stop_atr_multiple: 2                     # stop = entry - 2 x ATR(14)
   exit_below_ema_days: 20                  # sell at the next open after a close below the 20-day EMA
+  move_stop_to_buy_price_after_times_risk: 2   # once up 2R, raise the stop to the buy price (Dec 15). Remove the line to turn off
   risk_percent: 0.5
   slots: 5
   pick_when_too_many: random
