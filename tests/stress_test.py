@@ -126,5 +126,25 @@ test("Daily strategy morning", "OLD" not in b.positions() and len(bought) == 5 a
      and all(b.positions()[s] == 10 for s in bought) and rs_daily.load_plan()["done"],
      f"sold OLD (below 20 EMA), bought {len(bought)} of 7 planned (5 slots), 10 shares each with a stop 2 ATR below; plan marked done")
 
+# 19 entry not filled yet when Pilot checks (Dec 1-9 bug: a 0-share stop crashed the morning after the first buy)
+pilot.FILL_WAIT = 0
+b = FakeBroker(); b.unfilled_next = True; o = order(qty=6); pilot.place(o, True, b)
+try: r = pilot.fix_partial_fill(o, b); err = None
+except Exception as e: r, err = None, e
+test("Entry not filled yet", err is None and r is None and not [x for x in b.orders.values() if x["type"] == "stop"],
+     "no fill after the wait: Pilot leaves it alone (no 0-share stop, no crash); the attached stop starts on the fill")
+
+# 20 morning plan keeps going when the first buy is slow to fill and a sell fails
+shield.save_state(fresh()); b = FakeBroker(); b.pos = {"OLD": 10, "OLD2": 10}; b.unfilled_next = True; b.fail_sell_next = True
+main.save_pos(dict(OLD=dict(strategy="rs", entry=9.0, stop=8.0, half=False, client_id="x"), OLD2=dict(strategy="rs", entry=9.0, stop=8.0, half=False, client_id="y")))
+rs_daily.save_plan(dict(day="2026-11-30", sells=["OLD", "OLD2"], buys=[dict(symbol=f"N{i}", atr=0.25, reason="test") for i in range(7)], done=False))
+pd.Timestamp.now = staticmethod(lambda tz=None: NOW if tz else NOW.tz_localize(None))
+try: main.rs_open(b, R); err = None
+except Exception as e: err = e
+finally: pd.Timestamp.now = _now
+orders = {x["symbol"] for x in b.orders.values() if x["side"] == "buy"}
+test("Morning keeps going", err is None and "OLD2" not in b.positions() and len(orders) == 5,
+     f"first sell failed and first buy unfilled, yet OLD2 was sold and {len(orders)} buy orders went in (5 slots)")
+
 print(f"\n{sum(p for _, p, _ in results)} of {len(results)} passed")
 sys.exit(0 if all(p for _, p, _ in results) else 1)
