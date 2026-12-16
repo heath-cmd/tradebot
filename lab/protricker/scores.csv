@@ -55,3 +55,7 @@ date,ticker,alert_et,long_above,entry_at_alert,close_4pm,pct,trigger_hit,hit_10p
 2026-12-11,GNLN,08:50,1.07,1.1617,1.15,-1.0,yes,yes (12:01)
 2026-12-11,OLOX,09:30 (Dec 10 alert repeat; bought at open),0.18,0.2671,0.285,6.7,yes,no
 2026-12-11,YSXT,09:30 (Dec 10 alert repeat; bought at open),2.44,4.32,2.96,-31.5,yes,yes (09:46)
+2026-12-15,AUUD,07:20,2.63,2.8494,1.92,-32.6,yes,yes (10:45)
+2026-12-15,BZAI,09:28,0.17,0.173,0.2122,22.7,yes,yes (09:30)
+2026-12-15,CGTL,10:21,3.75,3.8101,1.97,-48.3,yes,yes (10:40)
+2026-12-15,PPCB,10:43,3.05,3.105,3.66,17.9,yes,yes (15:09)

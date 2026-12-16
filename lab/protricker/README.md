@@ -55,6 +55,13 @@ Running tally:
   $1.74 at 9:35 and closed $1.15 (-1%). OLOX (Thursday repeat, open $0.267) closed
   $0.285 (+7%), the only winner. With a 10% stop three of the four were stopped out,
   and the day nets about -6% per pick. Market: SPY +0.3%, IWM (small caps) -0.3%.
-- Total (10 days, 56 picks): 27 win / 29 loss, avg about +21% per pick, median -2%.
+- Dec 15: 2 win / 2 loss, avg -10%, median -7%. CGTL (10:21 alert, bought $3.81)
+  peaked $4.47 two minutes later, then fell to a $1.97 close (-48%). AUUD (7:20
+  premarket alert, bought $2.85) peaked $3.63 at 7:28 and closed $1.92 (-33%).
+  BZAI (+23%) and PPCB (+18%; ran to $6.26 at 12:50, more than double the entry,
+  then gave most of it back) won at the close, but both dipped 10% first.
+  Every pick hit a 10% stop, so the day nets -10% per pick with a stop.
+  Market: SPY -1.3%, IWM (small caps) -1.7%.
+- Total (11 days, 60 picks): 29 win / 31 loss, avg about +19% per pick, median -2%.
   A few huge winners (FAMI +496%, JEM +236%, CNEY +220%, INV +212%) carry the average.
-  With a 10% stop (50 picks with stop data): avg about +17% per pick, median -10%.
+  With a 10% stop (54 picks with stop data): avg about +15% per pick, median -10%.
