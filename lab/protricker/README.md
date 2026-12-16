@@ -62,6 +62,13 @@ Running tally:
   then gave most of it back) won at the close, but both dipped 10% first.
   Every pick hit a 10% stop, so the day nets -10% per pick with a stop.
   Market: SPY -1.3%, IWM (small caps) -1.7%.
-- Total (11 days, 60 picks): 29 win / 31 loss, avg about +19% per pick, median -2%.
+- Dec 16: 4 win / 1 loss, avg +6%, median +9%. SKIL (9:53 alert, bought $2.88)
+  dipped to $2.48 within an hour, then ran to $4.03 and closed $3.65 (+27%).
+  CSAI (+11%), OLB (+9%; peaked $0.33, up 63%, at 9:41) and LIDR (+1%; peaked
+  $1.45 at 8:19) won. HCAI (6:53 premarket alert, bought $4.32) peaked $4.59
+  three minutes later and closed $3.64 (-16%). With a 10% stop HCAI and SKIL
+  were stopped out, and the day nets about 0% per pick.
+  Market: SPY +1.1%, IWM (small caps) +0.8%.
+- Total (12 days, 65 picks): 33 win / 32 loss, avg about +18% per pick, median +1%.
   A few huge winners (FAMI +496%, JEM +236%, CNEY +220%, INV +212%) carry the average.
-  With a 10% stop (54 picks with stop data): avg about +15% per pick, median -10%.
+  With a 10% stop (59 picks with stop data): avg about +13% per pick, median -10%.
