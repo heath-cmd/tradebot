@@ -69,6 +69,14 @@ Running tally:
   three minutes later and closed $3.64 (-16%). With a 10% stop HCAI and SKIL
   were stopped out, and the day nets about 0% per pick.
   Market: SPY +1.1%, IWM (small caps) +0.8%.
-- Total (12 days, 65 picks): 33 win / 32 loss, avg about +18% per pick, median +1%.
-  A few huge winners (FAMI +496%, JEM +236%, CNEY +220%, INV +212%) carry the average.
-  With a 10% stop (59 picks with stop data): avg about +13% per pick, median -10%.
+- Dec 17: 1 win / 3 loss, avg +48%, median -14%. WIMI (7:16 premarket alert,
+  bought $0.614) never traded below the entry, ran to $3.50 at 2:36 PM and
+  closed $2.29 (+273%). OPTT (10:06 alert, bought $0.552) peaked $0.64 at 10:17
+  and closed $0.257 (-54%). IMCC (8:00 alert, bought $0.66) peaked $0.81 five
+  minutes later and closed $0.54 (-18%). LVWR (7:07 alert, bought $0.298) closed
+  $0.27 (-10%). With a 10% stop the three losers were stopped out and WIMI kept,
+  so the day nets about +61% per pick. Market: SPY +3.3%, IWM (small caps) +2.5%.
+- Total (13 days, 69 picks): 34 win / 35 loss, avg about +20% per pick, median -1%.
+  A few huge winners (FAMI +496%, WIMI +273%, JEM +236%, CNEY +220%, INV +212%)
+  carry the average.
+  With a 10% stop (63 picks with stop data): avg about +16% per pick, median -10%.
