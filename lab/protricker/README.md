@@ -76,7 +76,15 @@ Running tally:
   minutes later and closed $0.54 (-18%). LVWR (7:07 alert, bought $0.298) closed
   $0.27 (-10%). With a 10% stop the three losers were stopped out and WIMI kept,
   so the day nets about +61% per pick. Market: SPY +3.3%, IWM (small caps) +2.5%.
-- Total (13 days, 69 picks): 34 win / 35 loss, avg about +20% per pick, median -1%.
+- Dec 18: 3 win / 2 loss, avg -1%, median +4%. BGLC (11:12 alert, bought $0.94)
+  never fell 10%, peaked $1.45 at 12:28 and closed $1.14 (+21%). BDRX (12:35
+  alert, bought $1.98) ran to $3.06 at 12:55 and closed $2.27 (+15%). JUNS (8:42
+  alert, bought $3.09) dipped to $2.63 at 9:37, peaked $4.59 and closed $3.20 (+4%).
+  OMSW (8:17 alert, bought $0.87) peaked $1.56 at 8:59 and closed $0.58 (-33%).
+  TKLF (7:10 premarket alert, bought $2.45) peaked $3.08 at 7:20 and closed
+  $2.20 (-10%). With a 10% stop TKLF, OMSW and JUNS were stopped out, so the day
+  nets about +1% per pick. Market: SPY +1.1%, IWM (small caps) +0.7%.
+- Total (14 days, 74 picks): 37 win / 37 loss, avg about +19% per pick, median 0%.
   A few huge winners (FAMI +496%, WIMI +273%, JEM +236%, CNEY +220%, INV +212%)
   carry the average.
-  With a 10% stop (63 picks with stop data): avg about +16% per pick, median -10%.
+  With a 10% stop (68 picks with stop data): avg about +15% per pick, median -10%.
